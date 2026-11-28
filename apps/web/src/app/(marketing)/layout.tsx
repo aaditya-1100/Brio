@@ -25,13 +25,13 @@ export default function MarketingLayout({
 
           <nav className="flex items-center gap-5 text-sm text-[#71767b]">
             <Link
-              href="#workflow"
+              href="/#workflow"
               className="hidden transition-colors hover:text-white sm:inline-block"
             >
               Workflow
             </Link>
             <Link
-              href="#security"
+              href="/#security"
               className="hidden transition-colors hover:text-white sm:inline-block"
             >
               Privacy
@@ -81,12 +81,12 @@ export default function MarketingLayout({
               <div className="font-semibold text-white">Product</div>
               <ul className="space-y-1.5 text-[#71767b]">
                 <li>
-                  <Link href="#workflow" className="hover:text-white">
+                  <Link href="/#workflow" className="hover:text-white">
                     Workflow
                   </Link>
                 </li>
                 <li>
-                  <Link href="#security" className="hover:text-white">
+                  <Link href="/#security" className="hover:text-white">
                     Privacy &amp; Redaction
                   </Link>
                 </li>
@@ -125,10 +125,19 @@ export default function MarketingLayout({
             </div>
 
             <div className="space-y-2 text-xs">
-              <div className="font-semibold text-white">Security</div>
+              <div className="font-semibold text-white">Legal &amp; Security</div>
               <ul className="space-y-1.5 text-[#71767b]">
+                <li>
+                  <Link href="/terms" className="hover:text-white">
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="hover:text-white">
+                    Privacy Policy
+                  </Link>
+                </li>
                 <li>Client-side pixelation before upload</li>
-                <li>Least-privilege Chrome permissions</li>
                 <li>Encrypted GitHub OAuth tokens</li>
               </ul>
             </div>

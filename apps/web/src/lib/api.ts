@@ -1,5 +1,6 @@
 import type {
   Comment,
+  DeletionPreview,
   Project,
   PublicReport,
   Report,
@@ -8,6 +9,7 @@ import type {
   TokenResponse,
   User,
   Workspace,
+  WorkspaceDeletionAction,
   WorkspaceMember,
 } from "./types";
 
@@ -94,6 +96,9 @@ export class BugSnapAPI {
     email: string;
     password: string;
     full_name?: string;
+    terms_accepted: boolean;
+    privacy_accepted: boolean;
+    marketing_opt_in?: boolean;
   }): Promise<TokenResponse> {
     return this.request<TokenResponse>("/api/auth/register", {
       method: "POST",
@@ -119,9 +124,38 @@ export class BugSnapAPI {
     return this.request<User>("/api/auth/me");
   }
 
-  async updateMe(data: { full_name?: string }): Promise<User> {
+  async updateMe(data: {
+    full_name?: string;
+    marketing_opt_in?: boolean;
+  }): Promise<User> {
     return this.request<User>("/api/auth/me", {
       method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getDeletionPreview(): Promise<DeletionPreview> {
+    return this.request<DeletionPreview>("/api/auth/me/deletion-preview");
+  }
+
+  async acceptLegal(data: {
+    terms_accepted: boolean;
+    privacy_accepted: boolean;
+    policy_version?: string;
+  }): Promise<User> {
+    return this.request<User>("/api/auth/me/accept-legal", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteMe(data: {
+    password: string;
+    confirmation: string;
+    workspace_actions?: WorkspaceDeletionAction[];
+  }): Promise<void> {
+    await this.request<void>("/api/auth/me", {
+      method: "DELETE",
       body: JSON.stringify(data),
     });
   }

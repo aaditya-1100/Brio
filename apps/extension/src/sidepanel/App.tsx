@@ -61,6 +61,9 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
@@ -141,13 +144,21 @@ export default function App() {
         setAuthError("Passwords do not match.");
         return;
       }
+      if (!termsAccepted || !privacyAccepted) {
+        setAuthError("Please accept the Terms of Service and Privacy Policy.");
+        return;
+      }
     }
 
     setAuthLoading(true);
     try {
       const res =
         authMode === "signup"
-          ? await registerExtension(apiUrl, email, password, fullName.trim())
+          ? await registerExtension(apiUrl, email, password, fullName.trim(), {
+              terms_accepted: termsAccepted,
+              privacy_accepted: privacyAccepted,
+              marketing_opt_in: marketingOptIn,
+            })
           : await loginExtension(apiUrl, email, password);
 
       await setAuthSession(res.access_token, res.user.email, apiUrl);
@@ -410,17 +421,73 @@ export default function App() {
             </div>
           </div>
           {authMode === "signup" ? (
-            <div className="space-y-1">
-              <label className="text-xs text-zinc-300">Confirm password</label>
-              <input
-                type={showPassword ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100"
-                required
-              />
-            </div>
+            <>
+              <div className="space-y-1">
+                <label className="text-xs text-zinc-300">Confirm password</label>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100"
+                  required
+                />
+              </div>
+              <div className="space-y-1.5 pt-1 text-[11px] text-zinc-300">
+                <label className="flex cursor-pointer items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(e) => setTermsAccepted(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-white"
+                  />
+                  <span>
+                    I agree to the{" "}
+                    <a
+                      href="https://bugsnap-flow.vercel.app/terms"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-white underline underline-offset-2"
+                    >
+                      Terms of Service
+                    </a>
+                    <span className="text-red-400"> *</span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={privacyAccepted}
+                    onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-white"
+                  />
+                  <span>
+                    I have read and understood the{" "}
+                    <a
+                      href="https://bugsnap-flow.vercel.app/privacy"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-white underline underline-offset-2"
+                    >
+                      Privacy Policy
+                    </a>
+                    .<span className="text-red-400"> *</span>
+                  </span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-2 text-zinc-400">
+                  <input
+                    type="checkbox"
+                    checked={marketingOptIn}
+                    onChange={(e) => setMarketingOptIn(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-white"
+                  />
+                  <span>
+                    I agree to receive product updates, announcements and
+                    occasional marketing emails from Bugsnap.
+                  </span>
+                </label>
+              </div>
+            </>
           ) : null}
           <button
             type="submit"

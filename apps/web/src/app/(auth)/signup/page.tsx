@@ -24,6 +24,9 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -39,6 +42,10 @@ export default function SignupPage() {
       setError("Passwords do not match.");
       return;
     }
+    if (!termsAccepted || !privacyAccepted) {
+      setError("Please accept the Terms of Service and Privacy Policy to continue.");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -46,6 +53,9 @@ export default function SignupPage() {
         email,
         password,
         full_name: fullName.trim() || undefined,
+        terms_accepted: termsAccepted,
+        privacy_accepted: privacyAccepted,
+        marketing_opt_in: marketingOptIn,
       });
       router.push("/dashboard");
       router.refresh();
@@ -115,9 +125,75 @@ export default function SignupPage() {
               required
             />
           </div>
+
+          <div className="space-y-2.5 pt-1 text-xs text-zinc-300">
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-white"
+              />
+              <span>
+                I agree to the{" "}
+                <Link
+                  href="/terms"
+                  target="_blank"
+                  className="text-white underline underline-offset-4 hover:text-zinc-300"
+                >
+                  Terms of Service
+                </Link>
+                .<span className="text-red-400"> *</span>
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={privacyAccepted}
+                onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-white"
+              />
+              <span>
+                I have read and understood the{" "}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  className="text-white underline underline-offset-4 hover:text-zinc-300"
+                >
+                  Privacy Policy
+                </Link>
+                .<span className="text-red-400"> *</span>
+              </span>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-2.5 text-zinc-400">
+              <input
+                type="checkbox"
+                checked={marketingOptIn}
+                onChange={(e) => setMarketingOptIn(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-white"
+              />
+              <span>
+                I agree to receive product updates, announcements and occasional
+                marketing emails from Bugsnap.{" "}
+                <Link
+                  href="/privacy#marketing"
+                  target="_blank"
+                  className="text-zinc-300 underline underline-offset-4 hover:text-white"
+                >
+                  Learn more
+                </Link>
+              </span>
+            </label>
+          </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-3">
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={loading || !termsAccepted || !privacyAccepted}
+          >
             {loading ? "Creating account..." : "Create account"}
           </Button>
           <p className="text-center text-xs text-zinc-400">

@@ -6,7 +6,39 @@ export interface User {
   email: string;
   full_name: string | null;
   avatar_url: string | null;
+  marketing_opt_in?: boolean;
+  terms_accepted_at?: string | null;
+  privacy_accepted_at?: string | null;
+  legal_policy_version?: string | null;
+  requires_policy_reacceptance?: boolean;
   created_at: string;
+}
+
+export interface SharedWorkspaceMemberPreview {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  role: string;
+}
+
+export interface SharedWorkspacePreview {
+  id: string;
+  name: string;
+  members: SharedWorkspaceMemberPreview[];
+}
+
+export interface DeletionPreview {
+  owned_shared_workspaces: SharedWorkspacePreview[];
+  owned_solo_workspaces_count: number;
+  reports_count: number;
+  attachments_count: number;
+  github_connections_count: number;
+}
+
+export interface WorkspaceDeletionAction {
+  workspace_id: string;
+  action: "transfer" | "delete";
+  new_owner_id?: string;
 }
 
 export interface TokenResponse {

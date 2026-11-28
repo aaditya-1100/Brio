@@ -66,11 +66,23 @@ export async function registerExtension(
   baseUrl: string,
   email: string,
   password: string,
-  fullName?: string
+  fullName?: string,
+  consent?: {
+    terms_accepted: boolean;
+    privacy_accepted: boolean;
+    marketing_opt_in?: boolean;
+  }
 ): Promise<{ access_token: string; user: { email: string; full_name: string | null } }> {
   return apiFetch(baseUrl, "/api/auth/register", null, {
     method: "POST",
-    body: JSON.stringify({ email, password, full_name: fullName || undefined }),
+    body: JSON.stringify({
+      email,
+      password,
+      full_name: fullName || undefined,
+      terms_accepted: consent?.terms_accepted ?? false,
+      privacy_accepted: consent?.privacy_accepted ?? false,
+      marketing_opt_in: consent?.marketing_opt_in ?? false,
+    }),
   });
 }
 
