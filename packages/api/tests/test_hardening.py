@@ -61,11 +61,11 @@ async def test_attachment_serve_requires_auth_and_membership(monkeypatch):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         owner = await client.post(
             "/api/auth/register",
-            json={"email": "att-owner@bugsnap.dev", "password": "password123"},
+            json={"email": "att-owner@bugsnap.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True},
         )
         outsider = await client.post(
             "/api/auth/register",
-            json={"email": "att-outsider@bugsnap.dev", "password": "password123"},
+            json={"email": "att-outsider@bugsnap.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True},
         )
         h_owner = {"Authorization": f"Bearer {owner.json()['access_token']}"}
         h_outsider = {"Authorization": f"Bearer {outsider.json()['access_token']}"}
@@ -127,11 +127,11 @@ async def test_github_oauth_state_signing_and_repo_validation(monkeypatch):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         owner = await client.post(
             "/api/auth/register",
-            json={"email": "gh-owner@bugsnap.dev", "password": "password123"},
+            json={"email": "gh-owner@bugsnap.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True},
         )
         outsider = await client.post(
             "/api/auth/register",
-            json={"email": "gh-outsider@bugsnap.dev", "password": "password123"},
+            json={"email": "gh-outsider@bugsnap.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True},
         )
         h_owner = {"Authorization": f"Bearer {owner.json()['access_token']}"}
         h_outsider = {"Authorization": f"Bearer {outsider.json()['access_token']}"}
@@ -243,7 +243,7 @@ async def test_ai_fetches_supabase_https_attachment(monkeypatch):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         owner = await client.post(
             "/api/auth/register",
-            json={"email": "ai-owner@bugsnap.dev", "password": "password123"},
+            json={"email": "ai-owner@bugsnap.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True},
         )
         h_owner = {"Authorization": f"Bearer {owner.json()['access_token']}"}
         ws = (await client.post("/api/workspaces", json={"name": "AI WS"}, headers=h_owner)).json()
@@ -329,7 +329,7 @@ async def test_patch_auth_me_persists_full_name():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         reg = await client.post(
             "/api/auth/register",
-            json={"email": "patch-me@bugsnap.dev", "password": "password123", "full_name": "Before"},
+            json={"email": "patch-me@bugsnap.dev", "password": "password123", "full_name": "Before", "terms_accepted": True, "privacy_accepted": True},
         )
         assert reg.status_code == 201
         headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
@@ -354,7 +354,7 @@ async def test_ai_rejects_non_supabase_https_and_oversized_attachments(monkeypat
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         owner = await client.post(
             "/api/auth/register",
-            json={"email": "ai-ssrf@bugsnap.dev", "password": "password123"},
+            json={"email": "ai-ssrf@bugsnap.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True},
         )
         h_owner = {"Authorization": f"Bearer {owner.json()['access_token']}"}
         ws = (await client.post("/api/workspaces", json={"name": "SSRF WS"}, headers=h_owner)).json()

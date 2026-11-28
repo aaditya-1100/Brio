@@ -26,7 +26,7 @@ async def test_full_report_lifecycle_ai_and_github_export(monkeypatch):
         # Register & create workspace + project
         reg = await client.post(
             "/api/auth/register",
-            json={"email": "dev@bugsnap.dev", "password": "password123", "full_name": "Dev"},
+            json={"email": "dev@bugsnap.dev", "password": "password123", "full_name": "Dev", "terms_accepted": True, "privacy_accepted": True},
         )
         assert reg.status_code == 201
         headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}

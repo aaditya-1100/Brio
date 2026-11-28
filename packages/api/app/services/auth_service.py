@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.revoked_token import RevokedToken
 from app.models.user import User
+from app.models.user_consent import UserConsent
+from app.schemas.auth import LEGAL_POLICY_VERSION
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -77,13 +79,78 @@ async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User | None:
     return result.scalar_one_or_none()
 
 
-async def create_user(db: AsyncSession, email: str, password: str, full_name: str | None = None) -> User:
+async def record_consent(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    consent_type: str,
+    accepted: bool,
+    policy_version: str = LEGAL_POLICY_VERSION,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> UserConsent:
+    consent = UserConsent(
+        user_id=user_id,
+        consent_type=consent_type,
+        policy_version=policy_version,
+        accepted=accepted,
+        ip_address=ip_address[:128] if ip_address else None,
+        user_agent=user_agent[:512] if user_agent else None,
+    )
+    db.add(consent)
+    await db.flush()
+    return consent
+
+
+async def get_user_consents(db: AsyncSession, user_id: UUID) -> list[UserConsent]:
+    result = await db.execute(
+        select(UserConsent)
+        .where(UserConsent.user_id == user_id)
+        .order_by(UserConsent.created_at.desc())
+    )
+    return list(result.scalars().all())
+
+
+async def create_user(
+    db: AsyncSession,
+    email: str,
+    password: str,
+    full_name: str | None = None,
+    *,
+    terms_accepted: bool = True,
+    privacy_accepted: bool = True,
+    marketing_opt_in: bool = False,
+    policy_version: str = LEGAL_POLICY_VERSION,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> User:
+    now = datetime.now(timezone.utc)
     user = User(
         email=email.lower().strip(),
         full_name=full_name.strip() if full_name else None,
         hashed_password=hash_password(password),
+        marketing_opt_in=marketing_opt_in,
+        terms_accepted_at=now if terms_accepted else None,
+        privacy_accepted_at=now if privacy_accepted else None,
+        legal_policy_version=policy_version,
     )
     db.add(user)
     await db.flush()
     await db.refresh(user)
+
+    for consent_type, accepted in (
+        ("terms", terms_accepted),
+        ("privacy", privacy_accepted),
+        ("marketing", marketing_opt_in),
+    ):
+        await record_consent(
+            db,
+            user_id=user.id,
+            consent_type=consent_type,
+            accepted=accepted,
+            policy_version=policy_version,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+
     return user

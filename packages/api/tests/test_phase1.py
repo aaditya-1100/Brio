@@ -32,7 +32,7 @@ async def test_auth_workspace_project_and_isolation():
         # 1. Register User A
         reg_a = await client.post(
             "/api/auth/register",
-            json={"email": "alice@example.com", "password": "password123", "full_name": "Alice"},
+            json={"email": "alice@example.com", "password": "password123", "full_name": "Alice", "terms_accepted": True, "privacy_accepted": True},
         )
         assert reg_a.status_code == 201
         token_a = reg_a.json()["access_token"]
@@ -64,7 +64,7 @@ async def test_auth_workspace_project_and_isolation():
         # 5. Register User B and verify workspace isolation
         reg_b = await client.post(
             "/api/auth/register",
-            json={"email": "bob@example.com", "password": "password123", "full_name": "Bob"},
+            json={"email": "bob@example.com", "password": "password123", "full_name": "Bob", "terms_accepted": True, "privacy_accepted": True},
         )
         assert reg_b.status_code == 201
         token_b = reg_b.json()["access_token"]

@@ -72,8 +72,8 @@ def _make_jpeg_with_exif() -> bytes:
 @pytest.mark.asyncio
 async def test_01_cross_tenant_two_accounts_isolation():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        u1 = await client.post("/api/auth/register", json={"email": "u1@sec.dev", "password": "password123"})
-        u2 = await client.post("/api/auth/register", json={"email": "u2@sec.dev", "password": "password123"})
+        u1 = await client.post("/api/auth/register", json={"email": "u1@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
+        u2 = await client.post("/api/auth/register", json={"email": "u2@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h1 = {"Authorization": f"Bearer {u1.json()['access_token']}"}
         h2 = {"Authorization": f"Bearer {u2.json()['access_token']}"}
 
@@ -104,7 +104,7 @@ async def test_01_cross_tenant_two_accounts_isolation():
 async def test_02_signed_url_generation_and_expiry(monkeypatch):
     monkeypatch.setattr("app.services.storage_service.settings.SUPABASE_URL", "")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        u1 = await client.post("/api/auth/register", json={"email": "sig1@sec.dev", "password": "password123"})
+        u1 = await client.post("/api/auth/register", json={"email": "sig1@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h1 = {"Authorization": f"Bearer {u1.json()['access_token']}"}
         ws = (await client.post("/api/workspaces", json={"name": "Sig WS"}, headers=h1)).json()
         proj = (await client.post(f"/api/workspaces/{ws['id']}/projects", json={"name": "Sig App"}, headers=h1)).json()
@@ -139,7 +139,7 @@ async def test_02_signed_url_generation_and_expiry(monkeypatch):
 async def test_03_magic_bytes_exif_stripping_and_filename_sanitization(monkeypatch):
     monkeypatch.setattr("app.services.storage_service.settings.SUPABASE_URL", "")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        u = await client.post("/api/auth/register", json={"email": "img@sec.dev", "password": "password123"})
+        u = await client.post("/api/auth/register", json={"email": "img@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h = {"Authorization": f"Bearer {u.json()['access_token']}"}
         ws = (await client.post("/api/workspaces", json={"name": "Img WS"}, headers=h)).json()
         proj = (await client.post(f"/api/workspaces/{ws['id']}/projects", json={"name": "Img App"}, headers=h)).json()
@@ -172,9 +172,10 @@ async def test_03_magic_bytes_exif_stripping_and_filename_sanitization(monkeypat
 
 # 4. Public report sharing minimization & security headers
 @pytest.mark.asyncio
-async def test_04_public_share_minimization_and_headers():
+async def test_04_public_share_minimization_and_headers(monkeypatch):
+    monkeypatch.setattr("app.services.storage_service.settings.SUPABASE_URL", "")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        u = await client.post("/api/auth/register", json={"email": "share@sec.dev", "password": "password123"})
+        u = await client.post("/api/auth/register", json={"email": "share@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h = {"Authorization": f"Bearer {u.json()['access_token']}"}
         ws = (await client.post("/api/workspaces", json={"name": "Share WS"}, headers=h)).json()
         proj = (await client.post(f"/api/workspaces/{ws['id']}/projects", json={"name": "Share App"}, headers=h)).json()
@@ -193,11 +194,12 @@ async def test_04_public_share_minimization_and_headers():
                 headers=h,
             )
         ).json()
-        await client.post(
+        up = await client.post(
             f"/api/workspaces/{ws['id']}/reports/{rep['id']}/attachments",
             files={"file": ("shot.png", _make_png_bytes(), "image/png")},
             headers=h,
         )
+        assert up.status_code == 201
 
         share_res = await client.post(f"/api/workspaces/{ws['id']}/reports/{rep['id']}/share", headers=h)
         assert share_res.status_code == 200
@@ -232,7 +234,7 @@ async def test_04_public_share_minimization_and_headers():
 @pytest.mark.asyncio
 async def test_05_share_revocation_and_expiration():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        u = await client.post("/api/auth/register", json={"email": "rev@sec.dev", "password": "password123"})
+        u = await client.post("/api/auth/register", json={"email": "rev@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h = {"Authorization": f"Bearer {u.json()['access_token']}"}
         ws = (await client.post("/api/workspaces", json={"name": "Rev WS"}, headers=h)).json()
         proj = (await client.post(f"/api/workspaces/{ws['id']}/projects", json={"name": "Rev App"}, headers=h)).json()
@@ -268,7 +270,7 @@ async def test_05_share_revocation_and_expiration():
 @pytest.mark.asyncio
 async def test_06_cookie_csrf_and_origin_validation():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost:3000") as client:
-        reg = await client.post("/api/auth/register", json={"email": "csrf@sec.dev", "password": "password123"})
+        reg = await client.post("/api/auth/register", json={"email": "csrf@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         assert reg.status_code == 201
         assert "bugsnap_session" in client.cookies
         assert "bugsnap_csrf" in client.cookies
@@ -306,7 +308,7 @@ async def test_06_cookie_csrf_and_origin_validation():
 @pytest.mark.asyncio
 async def test_07_jwt_jti_revocation_on_logout():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        reg = await client.post("/api/auth/register", json={"email": "logout@sec.dev", "password": "password123"})
+        reg = await client.post("/api/auth/register", json={"email": "logout@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         token = reg.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
@@ -338,8 +340,8 @@ def test_08_crypto_key_separation_and_invalid_token_raises(monkeypatch):
 @pytest.mark.asyncio
 async def test_09_cannot_remove_workspace_owner():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        owner = await client.post("/api/auth/register", json={"email": "own@sec.dev", "password": "password123"})
-        admin2 = await client.post("/api/auth/register", json={"email": "adm@sec.dev", "password": "password123"})
+        owner = await client.post("/api/auth/register", json={"email": "own@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
+        admin2 = await client.post("/api/auth/register", json={"email": "adm@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h_own = {"Authorization": f"Bearer {owner.json()['access_token']}"}
         h_adm = {"Authorization": f"Bearer {admin2.json()['access_token']}"}
 
@@ -362,8 +364,8 @@ async def test_09_cannot_remove_workspace_owner():
 async def test_10_github_admin_only_and_no_unsigned_fallback(monkeypatch):
     monkeypatch.setattr("app.services.github_service.settings.GITHUB_CLIENT_ID", "gh-cid")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        owner = await client.post("/api/auth/register", json={"email": "ghown@sec.dev", "password": "password123"})
-        member = await client.post("/api/auth/register", json={"email": "ghmem@sec.dev", "password": "password123"})
+        owner = await client.post("/api/auth/register", json={"email": "ghown@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
+        member = await client.post("/api/auth/register", json={"email": "ghmem@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h_own = {"Authorization": f"Bearer {owner.json()['access_token']}"}
         h_mem = {"Authorization": f"Bearer {member.json()['access_token']}"}
 
@@ -406,7 +408,7 @@ async def test_10_github_admin_only_and_no_unsigned_fallback(monkeypatch):
 async def test_11_idempotent_deletions_and_storage_cleanup(monkeypatch):
     monkeypatch.setattr("app.services.storage_service.settings.SUPABASE_URL", "")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        u = await client.post("/api/auth/register", json={"email": "del@sec.dev", "password": "password123"})
+        u = await client.post("/api/auth/register", json={"email": "del@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
         h = {"Authorization": f"Bearer {u.json()['access_token']}"}
         ws = (await client.post("/api/workspaces", json={"name": "Del WS"}, headers=h)).json()
         proj = (await client.post(f"/api/workspaces/{ws['id']}/projects", json={"name": "Del App"}, headers=h)).json()
@@ -435,8 +437,31 @@ async def test_11_idempotent_deletions_and_storage_cleanup(monkeypatch):
         assert (await client.delete(f"/api/workspaces/{ws['id']}", headers=h)).status_code == 204
         assert (await client.delete(f"/api/workspaces/{ws['id']}", headers=h)).status_code == 204
 
-        # Delete self revokes token and removes user
-        assert (await client.delete("/api/auth/me", headers=h)).status_code == 204
+        # Delete self revokes token and removes user (even if user commented in another workspace)
+        u2 = await client.post("/api/auth/register", json={"email": "del2@sec.dev", "password": "password123", "terms_accepted": True, "privacy_accepted": True})
+        h2 = {"Authorization": f"Bearer {u2.json()['access_token']}"}
+        ws2 = (await client.post("/api/workspaces", json={"name": "Del2 WS"}, headers=h2)).json()
+        await client.post(
+            f"/api/workspaces/{ws2['id']}/members",
+            json={"email": "del@sec.dev", "role": "member"},
+            headers=h2,
+        )
+        proj2 = (await client.post(f"/api/workspaces/{ws2['id']}/projects", json={"name": "Del2 App"}, headers=h2)).json()
+        rep2 = (await client.post(f"/api/workspaces/{ws2['id']}/reports", json={"project_id": proj2["id"], "title": "Del2 Bug"}, headers=h2)).json()
+        await client.post(
+            f"/api/workspaces/{ws2['id']}/reports/{rep2['id']}/comments",
+            json={"content": "comment from user being deleted"},
+            headers=h,
+        )
+
+        assert (
+            await client.request(
+                "DELETE",
+                "/api/auth/me",
+                json={"password": "password123", "confirmation": "DELETE"},
+                headers=h,
+            )
+        ).status_code == 204
         assert (await client.get("/api/auth/me", headers=h)).status_code == 401
 
 

@@ -5,10 +5,12 @@ from app.models.project import Project
 from app.models.report import Report, ReportAttachment
 from app.models.revoked_token import RevokedToken
 from app.models.user import User
+from app.models.user_consent import UserConsent
 from app.models.workspace import Workspace, WorkspaceMember
 
 __all__ = [
     "User",
+    "UserConsent",
     "Workspace",
     "WorkspaceMember",
     "Project",

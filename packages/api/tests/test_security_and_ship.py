@@ -31,15 +31,15 @@ async def test_security_rbac_isolation_traversal_and_encryption():
         # 1. Register Owner & Member & Outsider
         owner_res = await client.post(
             "/api/auth/register",
-            json={"email": "owner@bugsnap.dev", "password": "password123", "full_name": "Owner"},
+            json={"email": "owner@bugsnap.dev", "password": "password123", "full_name": "Owner", "terms_accepted": True, "privacy_accepted": True},
         )
         member_res = await client.post(
             "/api/auth/register",
-            json={"email": "member@bugsnap.dev", "password": "password123", "full_name": "Member"},
+            json={"email": "member@bugsnap.dev", "password": "password123", "full_name": "Member", "terms_accepted": True, "privacy_accepted": True},
         )
         outsider_res = await client.post(
             "/api/auth/register",
-            json={"email": "outsider@bugsnap.dev", "password": "password123", "full_name": "Outsider"},
+            json={"email": "outsider@bugsnap.dev", "password": "password123", "full_name": "Outsider", "terms_accepted": True, "privacy_accepted": True},
         )
         assert owner_res.status_code == 201
         assert member_res.status_code == 201

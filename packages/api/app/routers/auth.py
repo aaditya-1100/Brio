@@ -1,8 +1,9 @@
 import secrets
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -14,13 +15,22 @@ from app.dependencies import (
     get_current_user,
 )
 from app.middleware.rate_limit import rate_limit_auth
+from app.models.ai_usage import AIUsage
+from app.models.github_connection import GitHubConnection
 from app.models.report import Report, ReportAttachment
 from app.models.user import User
-from app.models.workspace import Workspace
+from app.models.workspace import Workspace, WorkspaceMember
 from app.schemas.auth import (
+    LEGAL_POLICY_VERSION,
+    AcceptLegalRequest,
+    DeleteAccountRequest,
+    DeletionPreviewResponse,
     LoginRequest,
     RegisterRequest,
+    SharedWorkspaceMemberPreview,
+    SharedWorkspacePreview,
     TokenResponse,
+    UserConsentResponse,
     UserResponse,
     UserUpdateRequest,
 )
@@ -30,9 +40,12 @@ from app.services.auth_service import (
     decode_access_token,
     get_user_by_email,
     get_user_by_id,
+    get_user_consents,
+    record_consent,
     revoke_token,
     verify_password,
 )
+from app.services.crypto_service import decrypt_token
 from app.services.storage_service import delete_stored_object
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -73,6 +86,32 @@ def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(key=CSRF_COOKIE_NAME, path="/")
 
 
+def _client_metadata(request: Request) -> tuple[str | None, str | None]:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else None)
+    ua = request.headers.get("user-agent")
+    return ip or None, ua or None
+
+
+async def _revoke_github_oauth_token(encrypted_token: str) -> None:
+    """Best-effort revocation of a GitHub OAuth token before deleting the DB row."""
+    if not settings.GITHUB_CLIENT_ID or not settings.GITHUB_CLIENT_SECRET:
+        return
+    try:
+        plain_token = decrypt_token(encrypted_token)
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            await client.request(
+                "DELETE",
+                f"https://api.github.com/applications/{settings.GITHUB_CLIENT_ID}/token",
+                auth=(settings.GITHUB_CLIENT_ID, settings.GITHUB_CLIENT_SECRET),
+                json={"access_token": plain_token},
+                headers={"Accept": "application/vnd.github+json"},
+            )
+    except Exception:
+        # Never block account deletion if GitHub API is unreachable or token already expired
+        pass
+
+
 @router.post(
     "/register",
     response_model=TokenResponse,
@@ -92,7 +131,19 @@ async def register(
             detail="An account with this email already exists",
         )
 
-    user = await create_user(db, email=body.email, password=body.password, full_name=body.full_name)
+    ip_address, user_agent = _client_metadata(request)
+    user = await create_user(
+        db,
+        email=body.email,
+        password=body.password,
+        full_name=body.full_name,
+        terms_accepted=body.terms_accepted,
+        privacy_accepted=body.privacy_accepted,
+        marketing_opt_in=body.marketing_opt_in,
+        policy_version=body.policy_version,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
     token = create_access_token(user.id, user.email)
     _set_auth_cookies(response, request, token)
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
@@ -142,6 +193,7 @@ async def get_me(current_user: User = Depends(get_current_user)) -> UserResponse
 @router.patch("/me", response_model=UserResponse)
 async def update_me(
     body: UserUpdateRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
@@ -150,36 +202,241 @@ async def update_me(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     if body.full_name is not None:
         user.full_name = body.full_name.strip() or None
+    if body.marketing_opt_in is not None and body.marketing_opt_in != user.marketing_opt_in:
+        user.marketing_opt_in = body.marketing_opt_in
+        ip_address, user_agent = _client_metadata(request)
+        await record_consent(
+            db,
+            user_id=user.id,
+            consent_type="marketing",
+            accepted=body.marketing_opt_in,
+            policy_version=user.legal_policy_version or LEGAL_POLICY_VERSION,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
     await db.flush()
     await db.refresh(user)
     return UserResponse.model_validate(user)
 
 
+@router.post("/me/accept-legal", response_model=UserResponse)
+async def accept_legal_update(
+    body: AcceptLegalRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    user = await get_user_by_id(db, current_user.id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+
+    now = datetime.now(timezone.utc)
+    user.terms_accepted_at = now
+    user.privacy_accepted_at = now
+    user.legal_policy_version = body.policy_version
+    ip_address, user_agent = _client_metadata(request)
+
+    for consent_type in ("terms", "privacy"):
+        await record_consent(
+            db,
+            user_id=user.id,
+            consent_type=consent_type,
+            accepted=True,
+            policy_version=body.policy_version,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+    await db.flush()
+    await db.refresh(user)
+    return UserResponse.model_validate(user)
+
+
+@router.get("/me/consents", response_model=list[UserConsentResponse])
+async def list_my_consents(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[UserConsentResponse]:
+    rows = await get_user_consents(db, current_user.id)
+    return [UserConsentResponse.model_validate(r) for r in rows]
+
+
+@router.get("/me/deletion-preview", response_model=DeletionPreviewResponse)
+async def get_deletion_preview(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> DeletionPreviewResponse:
+    owned_workspaces = (
+        await db.execute(select(Workspace).where(Workspace.owner_id == current_user.id))
+    ).scalars().all()
+
+    shared_previews: list[SharedWorkspacePreview] = []
+    solo_count = 0
+    for ws in owned_workspaces:
+        other_members = (
+            await db.execute(
+                select(WorkspaceMember, User)
+                .join(User, User.id == WorkspaceMember.user_id)
+                .where(
+                    WorkspaceMember.workspace_id == ws.id,
+                    WorkspaceMember.user_id != current_user.id,
+                )
+            )
+        ).all()
+        if other_members:
+            shared_previews.append(
+                SharedWorkspacePreview(
+                    id=ws.id,
+                    name=ws.name,
+                    members=[
+                        SharedWorkspaceMemberPreview(
+                            user_id=u.id,
+                            email=u.email,
+                            full_name=u.full_name,
+                            role=m.role,
+                        )
+                        for m, u in other_members
+                    ],
+                )
+            )
+        else:
+            solo_count += 1
+
+    owned_ws_ids = [ws.id for ws in owned_workspaces]
+    reports_count = 0
+    attachments_count = 0
+    if owned_ws_ids:
+        reports_count = (
+            await db.execute(
+                select(func.count(Report.id)).where(Report.workspace_id.in_(owned_ws_ids))
+            )
+        ).scalar_one()
+        attachments_count = (
+            await db.execute(
+                select(func.count(ReportAttachment.id))
+                .join(Report, Report.id == ReportAttachment.report_id)
+                .where(Report.workspace_id.in_(owned_ws_ids))
+            )
+        ).scalar_one()
+
+    gh_count = (
+        await db.execute(
+            select(func.count(GitHubConnection.id)).where(GitHubConnection.user_id == current_user.id)
+        )
+    ).scalar_one()
+
+    return DeletionPreviewResponse(
+        owned_shared_workspaces=shared_previews,
+        owned_solo_workspaces_count=solo_count,
+        reports_count=reports_count,
+        attachments_count=attachments_count,
+        github_connections_count=gh_count,
+    )
+
+
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_me(
+    body: DeleteAccountRequest,
     request: Request,
     response: Response,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
     user = await get_user_by_id(db, current_user.id)
-    if user is not None:
-        # Clean up stored attachments in workspaces owned by this user (which will cascade-delete)
-        owned_ws_ids = (
-            await db.execute(select(Workspace.id).where(Workspace.owner_id == user.id))
-        ).scalars().all()
-        if owned_ws_ids:
-            att_rows = (
-                await db.execute(
-                    select(ReportAttachment)
-                    .join(Report, Report.id == ReportAttachment.report_id)
-                    .where(Report.workspace_id.in_(owned_ws_ids))
-                )
-            ).scalars().all()
-            for att in att_rows:
-                await delete_stored_object(att.storage_key, att.bucket, att.file_path)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
-        await db.delete(user)
+    if not verify_password(body.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Incorrect password. Please re-enter your password to confirm account deletion.",
+        )
+
+    action_map = {item.workspace_id: item for item in body.workspace_actions}
+    owned_workspaces = (
+        await db.execute(select(Workspace).where(Workspace.owner_id == user.id))
+    ).scalars().all()
+
+    workspaces_to_delete: list[Workspace] = []
+
+    for ws in owned_workspaces:
+        other_members = (
+            await db.execute(
+                select(WorkspaceMember).where(
+                    WorkspaceMember.workspace_id == ws.id,
+                    WorkspaceMember.user_id != user.id,
+                )
+            )
+        ).scalars().all()
+
+        if not other_members:
+            workspaces_to_delete.append(ws)
+            continue
+
+        ws_action = action_map.get(ws.id)
+        if ws_action is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Workspace '{ws.name}' has other members. Choose whether to transfer ownership or delete it.",
+            )
+
+        if ws_action.action == "transfer":
+            if ws_action.new_owner_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Select a new owner for workspace '{ws.name}'.",
+                )
+            target_member = next(
+                (m for m in other_members if m.user_id == ws_action.new_owner_id), None
+            )
+            if target_member is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Selected new owner must be an existing member of the workspace.",
+                )
+            ws.owner_id = target_member.user_id
+            target_member.role = "admin"
+        else:
+            workspaces_to_delete.append(ws)
+
+    # Revoke and delete GitHub OAuth connections created by this user
+    gh_connections = (
+        await db.execute(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
+    ).scalars().all()
+    for conn in gh_connections:
+        await _revoke_github_oauth_token(conn.access_token)
+        await db.delete(conn)
+
+    # Clean up stored attachment objects for workspaces being deleted
+    delete_ws_ids = [ws.id for ws in workspaces_to_delete]
+    if delete_ws_ids:
+        att_rows = (
+            await db.execute(
+                select(ReportAttachment)
+                .join(Report, Report.id == ReportAttachment.report_id)
+                .where(Report.workspace_id.in_(delete_ws_ids))
+            )
+        ).scalars().all()
+        for att in att_rows:
+            await delete_stored_object(att.storage_key, att.bucket, att.file_path)
+
+    for ws in workspaces_to_delete:
+        await db.delete(ws)
+
+    # Anonymize reports authored by this user in remaining (shared/other) workspaces
+    await db.execute(
+        update(Report).where(Report.reporter_id == user.id).values(reporter_id=None)
+    )
+
+    # Remove personal AI usage records
+    ai_rows = (
+        await db.execute(select(AIUsage).where(AIUsage.user_id == user.id))
+    ).scalars().all()
+    for row in ai_rows:
+        await db.delete(row)
+
+    await db.flush()
+    await db.delete(user)
+    await db.flush()
 
     raw_token, _ = extract_raw_token(request)
     if raw_token:
