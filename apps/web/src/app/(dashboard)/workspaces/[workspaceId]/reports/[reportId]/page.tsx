@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   Check,
-  Copy,
   ExternalLink,
   Github,
   MessageSquare,
