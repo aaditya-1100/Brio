@@ -36,17 +36,40 @@ class ReportStatusUpdate(BaseModel):
     status: ReportStatus
 
 
+class ShareCreateRequest(BaseModel):
+    expires_in_hours: int | None = Field(default=None, ge=1, le=8760)
+
+
 class AttachmentResponse(BaseModel):
     id: UUID
     report_id: UUID
     file_name: str
     file_path: str
+    signed_url: str | None = None
     file_type: str
     file_size: int
     content_type: str
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class PublicAttachmentResponse(BaseModel):
+    id: UUID
+    file_type: str
+    signed_url: str
+
+
+class PublicReportResponse(BaseModel):
+    title: str
+    description: str | None
+    observed_behavior: str | None
+    expected_behavior: str | None
+    reproduction_steps: str | None
+    severity: str
+    status: str
+    created_at: datetime
+    attachments: list[PublicAttachmentResponse] = []
 
 
 class ReportResponse(BaseModel):
@@ -68,6 +91,8 @@ class ReportResponse(BaseModel):
     ai_generated_content: dict | None
     ai_reviewed: bool
     share_token: str | None
+    share_revoked_at: datetime | None = None
+    share_expires_at: datetime | None = None
     github_issue_url: str | None
     github_issue_number: int | None
     created_at: datetime

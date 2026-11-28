@@ -1,3 +1,4 @@
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -36,13 +37,24 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+def _build_extension_origin_regex() -> str | None:
+    ext_ids = settings.allowed_extension_ids_list
+    if ext_ids:
+        escaped = "|".join(re.escape(ext_id) for ext_id in ext_ids)
+        return rf"^chrome-extension://({escaped})$"
+    if settings.ENVIRONMENT.strip().lower() == "production":
+        return None
+    return r"^chrome-extension://.*"
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_origin_regex=r"^chrome-extension://.*",
+    allow_origin_regex=_build_extension_origin_regex(),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
 
 
@@ -52,7 +64,20 @@ async def add_security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    )
+    if (
+        request.url.scheme == "https"
+        or request.headers.get("x-forwarded-proto", "").lower() == "https"
+    ):
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
     return response
+
 
 app.include_router(health.router)
 app.include_router(auth.router)

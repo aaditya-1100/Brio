@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.dependencies import get_current_user, require_workspace_admin, require_workspace_member
+from app.models.report import Report, ReportAttachment
 from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMember
 from app.schemas.workspace import (
@@ -17,6 +18,7 @@ from app.schemas.workspace import (
     WorkspaceResponse,
     WorkspaceUpdate,
 )
+from app.services.storage_service import delete_stored_object
 
 router = APIRouter(prefix="/api/workspaces", tags=["workspaces"])
 
@@ -193,6 +195,14 @@ async def remove_member(
             detail="You cannot remove yourself from the workspace",
         )
 
+    ws_res = await db.execute(select(Workspace).where(Workspace.id == workspace_id))
+    workspace = ws_res.scalar_one_or_none()
+    if workspace is not None and workspace.owner_id == user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot remove the workspace owner",
+        )
+
     result = await db.execute(
         select(WorkspaceMember).where(
             WorkspaceMember.workspace_id == workspace_id,
@@ -204,3 +214,34 @@ async def remove_member(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
 
     await db.delete(member)
+
+
+@router.delete("/{workspace_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_workspace(
+    workspace_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    ws_res = await db.execute(select(Workspace).where(Workspace.id == workspace_id))
+    workspace = ws_res.scalar_one_or_none()
+    if workspace is None:
+        # Check membership vs non-existent: if user isn't owner, return 403 or 204?
+        # If workspace doesn't exist at all, idempotent delete returns 204.
+        return
+    if workspace.owner_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the workspace owner can delete the workspace",
+        )
+
+    att_rows = (
+        await db.execute(
+            select(ReportAttachment)
+            .join(Report, Report.id == ReportAttachment.report_id)
+            .where(Report.workspace_id == workspace_id)
+        )
+    ).scalars().all()
+    for att in att_rows:
+        await delete_stored_object(att.storage_key, att.bucket, att.file_path)
+
+    await db.delete(workspace)

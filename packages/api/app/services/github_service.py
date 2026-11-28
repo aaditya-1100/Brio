@@ -9,10 +9,10 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx
-from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException, status
 
 from app.config import settings
+from app.services.crypto_service import decrypt_token, encrypt_token  # noqa: F401
 
 REPO_FULL_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 OAUTH_STATE_MAX_AGE_SECONDS = 600  # 10 minutes
@@ -100,23 +100,6 @@ def validate_repo_full_name(repo_full_name: str) -> str:
             detail="Invalid GitHub repository name.",
         )
     return repo_full_name
-
-
-def _get_fernet() -> Fernet:
-    digest = hashlib.sha256(settings.SECRET_KEY.encode("utf-8")).digest()
-    return Fernet(base64.urlsafe_b64encode(digest))
-
-
-def encrypt_token(token: str) -> str:
-    return _get_fernet().encrypt(token.encode("utf-8")).decode("utf-8")
-
-
-def decrypt_token(stored_token: str) -> str:
-    try:
-        return _get_fernet().decrypt(stored_token.encode("utf-8")).decode("utf-8")
-    except InvalidToken:
-        # Backward compatibility if an unencrypted dev token was stored
-        return stored_token
 
 
 def get_github_oauth_url(state: str) -> str:

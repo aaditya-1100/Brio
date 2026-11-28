@@ -7,11 +7,11 @@ import { LoadingSkeleton } from "@/components/shared/loading";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { API_BASE_URL, api } from "@/lib/api";
-import type { Report } from "@/lib/types";
+import type { PublicReport } from "@/lib/types";
 
 export default function SharedReportPage() {
   const { shareToken } = useParams<{ shareToken: string }>();
-  const [report, setReport] = useState<Report | null>(null);
+  const [report, setReport] = useState<PublicReport | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -61,21 +61,18 @@ export default function SharedReportPage() {
       </div>
 
       <h1 className="text-2xl font-semibold text-zinc-50">{report.title}</h1>
-      {report.page_url ? (
-        <p className="text-xs text-zinc-400">{report.page_url}</p>
-      ) : null}
 
       {report.attachments.map((att) => {
-        const src = att.file_path.startsWith("http")
-          ? att.file_path
-          : `${API_BASE_URL}${att.file_path}`;
+        const src = att.signed_url.startsWith("http")
+          ? att.signed_url
+          : `${API_BASE_URL}${att.signed_url}`;
         return (
           <Card key={att.id}>
             <CardContent className="p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src}
-                alt={att.file_name}
+                alt="Bug report screenshot"
                 className="max-h-[480px] w-full rounded bg-zinc-950 object-contain"
               />
             </CardContent>
@@ -98,6 +95,12 @@ export default function SharedReportPage() {
             <div>
               <div className="text-xs font-medium text-zinc-500">Observed</div>
               <p className="mt-1 whitespace-pre-wrap">{report.observed_behavior}</p>
+            </div>
+          ) : null}
+          {report.expected_behavior ? (
+            <div>
+              <div className="text-xs font-medium text-zinc-500">Expected</div>
+              <p className="mt-1 whitespace-pre-wrap">{report.expected_behavior}</p>
             </div>
           ) : null}
           {report.reproduction_steps ? (

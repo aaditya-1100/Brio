@@ -1,6 +1,7 @@
 import type {
   Comment,
   Project,
+  PublicReport,
   Report,
   ReportListResponse,
   ReportStatus,
@@ -13,24 +14,19 @@ import type {
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-const TOKEN_KEY = "bugsnap_token";
+const CSRF_COOKIE_NAME = "bugsnap_csrf";
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-export function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setStoredToken(token: string): void {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(TOKEN_KEY, token);
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax${secure}`;
-}
-
-export function clearStoredToken(): void {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem(TOKEN_KEY);
-  document.cookie = `${TOKEN_KEY}=; path=/; max-age=0`;
+function getCookieValue(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
+  }
+  return null;
 }
 
 export class ApiError extends Error {
@@ -56,17 +52,23 @@ export class BugSnapAPI {
     path: string,
     options: RequestInit = {}
   ): Promise<T> {
-    const authToken = this.token ?? getStoredToken();
+    const method = (options.method || "GET").toUpperCase();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(options.headers as Record<string, string> | undefined),
     };
-    if (authToken) {
-      headers["Authorization"] = `Bearer ${authToken}`;
+    if (this.token) {
+      headers["Authorization"] = `Bearer ${this.token}`;
+    } else if (UNSAFE_METHODS.has(method)) {
+      const csrf = getCookieValue(CSRF_COOKIE_NAME);
+      if (csrf) {
+        headers["X-CSRF-Token"] = csrf;
+      }
     }
 
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...options,
+      credentials: "include",
       headers,
     });
 
@@ -93,32 +95,24 @@ export class BugSnapAPI {
     password: string;
     full_name?: string;
   }): Promise<TokenResponse> {
-    const res = await this.request<TokenResponse>("/api/auth/register", {
+    return this.request<TokenResponse>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(data),
     });
-    setStoredToken(res.access_token);
-    return res;
   }
 
   async login(data: {
     email: string;
     password: string;
   }): Promise<TokenResponse> {
-    const res = await this.request<TokenResponse>("/api/auth/login", {
+    return this.request<TokenResponse>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(data),
     });
-    setStoredToken(res.access_token);
-    return res;
   }
 
   async logout(): Promise<void> {
-    try {
-      await this.request("/api/auth/logout", { method: "POST" });
-    } finally {
-      clearStoredToken();
-    }
+    await this.request("/api/auth/logout", { method: "POST" });
   }
 
   async getMe(): Promise<User> {
@@ -271,8 +265,8 @@ export class BugSnapAPI {
     );
   }
 
-  async getSharedReport(shareToken: string): Promise<Report> {
-    return this.request<Report>(`/api/share/${shareToken}`);
+  async getSharedReport(shareToken: string): Promise<PublicReport> {
+    return this.request<PublicReport>(`/api/share/${shareToken}`);
   }
 
   async getComments(workspaceId: string, reportId: string): Promise<Comment[]> {

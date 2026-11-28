@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
-import { api, clearStoredToken } from "@/lib/api";
+import { api } from "@/lib/api";
 import type { User, Workspace } from "@/lib/types";
 
 interface DashboardContextValue {
@@ -57,7 +57,6 @@ export function DashboardProvider({
         setWorkspaces(ws);
       })
       .catch(() => {
-        clearStoredToken();
         if (active) router.replace("/login");
       })
       .finally(() => {

@@ -131,12 +131,16 @@ async def test_security_rbac_isolation_traversal_and_encryption():
         )
         assert oversized.status_code == 413
 
-        # 6. GitHub OAuth token is encrypted at rest in DB
+        # 6. GitHub OAuth token is encrypted at rest in DB (requires signed state)
+        auth_url_res = await client.get(f"/api/github/auth-url?workspace_id={ws_id}", headers=h_owner)
+        assert auth_url_res.status_code == 200
+        from urllib.parse import parse_qs, urlparse
+        state = parse_qs(urlparse(auth_url_res.json()["url"]).query)["state"][0]
         with patch("app.routers.github.exchange_code_for_token", return_value={"access_token": "gho_super_secret_token", "token_type": "bearer", "scope": "repo"}), \
              patch("app.routers.github.fetch_github_user", return_value={"id": 99, "login": "sec-user"}):
             cb = await client.post(
                 "/api/github/callback",
-                json={"workspace_id": ws_id, "code": "code123"},
+                json={"state": state, "code": "code123"},
                 headers=h_owner,
             )
             assert cb.status_code == 200

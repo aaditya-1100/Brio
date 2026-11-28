@@ -4,7 +4,6 @@
   "version": "0.1.0",
   "description": "Capture, annotate, redact, and report website bugs to GitHub in under two minutes.",
   "permissions": ["activeTab", "sidePanel", "storage", "scripting"],
-  "host_permissions": ["<all_urls>"],
   "side_panel": {
     "default_path": "sidepanel.html"
   },
@@ -21,13 +20,6 @@
     "service_worker": "service-worker.js",
     "type": "module"
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "run_at": "document_start"
-    }
-  ],
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",

@@ -7,8 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.dependencies import require_workspace_member
 from app.models.project import Project
+from app.models.report import Report, ReportAttachment
 from app.models.workspace import WorkspaceMember
 from app.schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate
+from app.services.storage_service import delete_stored_object
 
 router = APIRouter(prefix="/api/workspaces/{workspace_id}/projects", tags=["projects"])
 
@@ -90,3 +92,30 @@ async def update_project(
     await db.flush()
     await db.refresh(project)
     return ProjectResponse.model_validate(project)
+
+
+@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_project(
+    workspace_id: UUID,
+    project_id: UUID,
+    _: WorkspaceMember = Depends(require_workspace_member),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    result = await db.execute(
+        select(Project).where(Project.id == project_id, Project.workspace_id == workspace_id)
+    )
+    project = result.scalar_one_or_none()
+    if project is None:
+        return
+
+    att_rows = (
+        await db.execute(
+            select(ReportAttachment)
+            .join(Report, Report.id == ReportAttachment.report_id)
+            .where(Report.project_id == project_id, Report.workspace_id == workspace_id)
+        )
+    ).scalars().all()
+    for att in att_rows:
+        await delete_stored_object(att.storage_key, att.bucket, att.file_path)
+
+    await db.delete(project)

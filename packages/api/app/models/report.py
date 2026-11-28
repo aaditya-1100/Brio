@@ -42,6 +42,8 @@ class Report(Base):
     ai_reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     share_token: Mapped[str | None] = mapped_column(String(128), unique=True, index=True, nullable=True)
+    share_revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    share_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     github_issue_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     github_issue_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
@@ -66,6 +68,8 @@ class ReportAttachment(Base):
     )
     file_name: Mapped[str] = mapped_column(String(500), nullable=False)
     file_path: Mapped[str] = mapped_column(String(2048), nullable=False)
+    storage_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    bucket: Mapped[str | None] = mapped_column(String(128), nullable=True)
     file_type: Mapped[str] = mapped_column(String(100), nullable=False)
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
     content_type: Mapped[str] = mapped_column(String(50), default="screenshot", nullable=False)

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.dependencies import get_current_user, require_workspace_member
+from app.middleware.rate_limit import rate_limit_comment
 from app.models.comment import Comment
 from app.models.report import Report
 from app.models.user import User
@@ -18,7 +19,12 @@ router = APIRouter(
 )
 
 
-@router.post("", response_model=CommentResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=CommentResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_comment)],
+)
 async def add_comment(
     workspace_id: UUID,
     report_id: UUID,
@@ -89,7 +95,11 @@ async def list_comments(
     ]
 
 
-@router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{comment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(rate_limit_comment)],
+)
 async def delete_comment(
     workspace_id: UUID,
     report_id: UUID,

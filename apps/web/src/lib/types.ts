@@ -52,10 +52,29 @@ export interface Attachment {
   report_id: string;
   file_name: string;
   file_path: string;
+  signed_url?: string | null;
   file_type: string;
   file_size: number;
   content_type: string;
   created_at: string;
+}
+
+export interface PublicAttachment {
+  id: string;
+  file_type: string;
+  signed_url: string;
+}
+
+export interface PublicReport {
+  title: string;
+  description: string | null;
+  observed_behavior: string | null;
+  expected_behavior: string | null;
+  reproduction_steps: string | null;
+  severity: ReportSeverity;
+  status: ReportStatus;
+  created_at: string;
+  attachments: PublicAttachment[];
 }
 
 export interface Report {

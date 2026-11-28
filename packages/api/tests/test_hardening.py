@@ -88,19 +88,33 @@ async def test_attachment_serve_requires_auth_and_membership(monkeypatch):
         ).json()
         rep_id = rep["id"]
 
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (2, 2), color="blue").save(buf, format="WEBP")
+        webp_bytes = buf.getvalue()
+
         up = await client.post(
             f"/api/workspaces/{ws_id}/reports/{rep_id}/attachments",
-            files={"file": ("shot.webp", b"RIFFxxxxWEBP", "image/webp")},
+            files={"file": ("shot.webp", webp_bytes, "image/webp")},
             headers=h_owner,
         )
         assert up.status_code == 201
-        file_url = up.json()["file_path"]
+        storage_key = up.json()["file_path"]
+        file_url = f"/api/attachments/files/{storage_key}"
 
+        client.cookies.clear()
         assert (await client.get(file_url)).status_code == 401
         assert (await client.get(file_url, headers=h_outsider)).status_code == 403
         ok = await client.get(file_url, headers=h_owner)
         assert ok.status_code == 200
-        assert ok.content == b"RIFFxxxxWEBP"
+        assert ok.content.startswith(b"RIFF")
+
+        signed_url = up.json()["signed_url"]
+        assert signed_url.startswith("/api/attachments/signed/")
+        signed_ok = await client.get(signed_url)
+        assert signed_ok.status_code == 200
 
         # URL-encoded traversal blocked
         trav = await client.get("/api/attachments/files/%2e%2e/%2e%2e/.env", headers=h_owner)

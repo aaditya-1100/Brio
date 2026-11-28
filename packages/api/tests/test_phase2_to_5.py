@@ -67,9 +67,14 @@ async def test_full_report_lifecycle_ai_and_github_export(monkeypatch):
         )
         assert bad_upload.status_code == 400
 
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (2, 2), color="red").save(buf, format="WEBP")
         good_upload = await client.post(
             f"/api/workspaces/{ws_id}/reports/{report_id}/attachments",
-            files={"file": ("shot.webp", b"RIFFxxxxWEBP", "image/webp")},
+            files={"file": ("shot.webp", buf.getvalue(), "image/webp")},
             headers=headers,
         )
         assert good_upload.status_code == 201
@@ -110,7 +115,8 @@ async def test_full_report_lifecycle_ai_and_github_export(monkeypatch):
 
         public_res = await client.get(f"/api/share/{share_token}")
         assert public_res.status_code == 200
-        assert public_res.json()["id"] == report_id
+        assert public_res.json()["title"] == "Checkout button broken"
+        assert "id" not in public_res.json()
 
         # 7. AI report generation (mocked provider) & human review gate
         mock_structured = StructuredReport(
@@ -139,11 +145,16 @@ async def test_full_report_lifecycle_ai_and_github_export(monkeypatch):
         assert ai_res.json()["title"] == "Checkout button unresponsive on /checkout"
 
         # 8. GitHub export blocked until reviewed
+        monkeypatch.setattr("app.services.github_service.settings.GITHUB_CLIENT_ID", "test-cid")
+        from urllib.parse import parse_qs, urlparse
+        auth_url_res = await client.get(f"/api/github/auth-url?workspace_id={ws_id}", headers=headers)
+        assert auth_url_res.status_code == 200
+        state = parse_qs(urlparse(auth_url_res.json()["url"]).query)["state"][0]
         with patch("app.routers.github.exchange_code_for_token", return_value={"access_token": "gho_test", "token_type": "bearer", "scope": "repo"}), \
              patch("app.routers.github.fetch_github_user", return_value={"id": 123, "login": "aaditya-1100"}):
             cb_res = await client.post(
                 "/api/github/callback",
-                json={"workspace_id": ws_id, "code": "oauth-code"},
+                json={"state": state, "code": "oauth-code"},
                 headers=headers,
             )
             assert cb_res.status_code == 200

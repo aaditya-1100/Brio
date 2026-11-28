@@ -12,11 +12,10 @@ export default defineConfig({
         sidepanel: resolve(__dirname, "sidepanel.html"),
         editor: resolve(__dirname, "editor.html"),
         "service-worker": resolve(__dirname, "src/background/service-worker.ts"),
-        content: resolve(__dirname, "src/content/content.ts"),
       },
       output: {
         entryFileNames: (chunkInfo) => {
-          if (chunkInfo.name === "service-worker" || chunkInfo.name === "content") {
+          if (chunkInfo.name === "service-worker") {
             return `${chunkInfo.name}.js`;
           }
           return "assets/[name]-[hash].js";

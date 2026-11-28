@@ -28,6 +28,11 @@ class SlidingWindowRateLimiter:
 
 auth_limiter = SlidingWindowRateLimiter(max_requests=20, window_seconds=60)
 ai_limiter = SlidingWindowRateLimiter(max_requests=15, window_seconds=60)
+share_limiter = SlidingWindowRateLimiter(max_requests=60, window_seconds=60)
+upload_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=60)
+comment_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=60)
+report_limiter = SlidingWindowRateLimiter(max_requests=60, window_seconds=60)
+github_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=60)
 
 
 def _get_client_ip(request: Request) -> str:
@@ -40,10 +45,28 @@ def _get_client_ip(request: Request) -> str:
 
 
 async def rate_limit_auth(request: Request) -> None:
-    client_ip = _get_client_ip(request)
-    auth_limiter.check(f"auth:{client_ip}")
+    auth_limiter.check(f"auth:{_get_client_ip(request)}")
 
 
 async def rate_limit_ai(request: Request) -> None:
-    client_ip = _get_client_ip(request)
-    ai_limiter.check(f"ai:{client_ip}")
+    ai_limiter.check(f"ai:{_get_client_ip(request)}")
+
+
+async def rate_limit_share(request: Request) -> None:
+    share_limiter.check(f"share:{_get_client_ip(request)}")
+
+
+async def rate_limit_upload(request: Request) -> None:
+    upload_limiter.check(f"upload:{_get_client_ip(request)}")
+
+
+async def rate_limit_comment(request: Request) -> None:
+    comment_limiter.check(f"comment:{_get_client_ip(request)}")
+
+
+async def rate_limit_report(request: Request) -> None:
+    report_limiter.check(f"report:{_get_client_ip(request)}")
+
+
+async def rate_limit_github(request: Request) -> None:
+    github_limiter.check(f"github:{_get_client_ip(request)}")

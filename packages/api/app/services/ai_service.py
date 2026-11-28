@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from pydantic import BaseModel, Field
 
 from app.config import settings
+from app.services.sanitization import sanitize_console_errors, sanitize_url, scrub_secrets
 
 
 class StructuredReport(BaseModel):
@@ -70,15 +71,20 @@ class GeminiProvider(AIProvider):
             "5. Return valid JSON matching the exact schema requested."
         )
 
+        safe_desc = scrub_secrets(context.user_description) if context.user_description else None
+        safe_url = sanitize_url(context.page_url) if context.page_url else None
+        safe_errors = sanitize_console_errors(context.console_errors[:10]) if context.console_errors else []
+        safe_annotations = scrub_secrets(context.annotations_summary) if context.annotations_summary else None
+
         prompt_parts = [
-            f"User description: {context.user_description or 'None provided'}",
-            f"Page URL: {context.page_url or 'Unknown'}",
+            f"User description: {safe_desc or 'None provided'}",
+            f"Page URL: {safe_url or 'Unknown'}",
             f"Browser info: {json.dumps(context.browser_info)}",
             f"Viewport info: {json.dumps(context.viewport_info)}",
-            f"Console errors: {json.dumps(context.console_errors[:10]) if context.console_errors else 'None captured'}",
+            f"Console errors: {json.dumps(safe_errors) if safe_errors else 'None captured'}",
         ]
-        if context.annotations_summary:
-            prompt_parts.append(f"Screenshot annotations: {context.annotations_summary}")
+        if safe_annotations:
+            prompt_parts.append(f"Screenshot annotations: {safe_annotations}")
 
         prompt_parts.append(
             "\nReturn JSON with keys: title, description, observed_behavior, expected_behavior, "
@@ -122,7 +128,7 @@ class GeminiProvider(AIProvider):
         if resp.status_code in (401, 403):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid GEMINI_API_KEY. Create a free API key (starts with 'AIza') at aistudio.google.com/apikey and update packages/api/.env.",
+                detail="AI service authentication failed.",
             )
         if resp.status_code == 429:
             raise HTTPException(
@@ -130,16 +136,9 @@ class GeminiProvider(AIProvider):
                 detail="AI provider rate limit reached. Please wait a moment and try again.",
             )
         if resp.status_code != 200:
-            err_msg = "AI provider returned an error while generating the report."
-            try:
-                err_data = resp.json()
-                if err_data.get("error", {}).get("message"):
-                    err_msg = f"AI provider error: {err_data['error']['message']}"
-            except Exception:
-                pass
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=err_msg,
+                detail="AI provider returned an error while generating the report.",
             )
 
         data = resp.json()
@@ -149,7 +148,7 @@ class GeminiProvider(AIProvider):
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Failed to parse structured AI output: {exc}",
+                detail="Failed to parse structured AI output.",
             ) from exc
 
         usage = data.get("usageMetadata", {})

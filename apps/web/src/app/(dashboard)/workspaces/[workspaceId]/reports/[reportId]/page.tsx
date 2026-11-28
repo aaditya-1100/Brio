@@ -303,9 +303,10 @@ export default function ReportDetailPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {report.attachments.map((att) => {
-                  const src = att.file_path.startsWith("http")
-                    ? att.file_path
-                    : `${API_BASE_URL}${att.file_path}`;
+                  const targetUrl = att.signed_url || att.file_path;
+                  const src = targetUrl.startsWith("http")
+                    ? targetUrl
+                    : `${API_BASE_URL}${targetUrl}`;
                   return (
                     <a
                       key={att.id}

@@ -7,11 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.dependencies import get_current_user, require_workspace_member
+from app.dependencies import get_current_user, require_workspace_admin, require_workspace_member
+from app.middleware.rate_limit import rate_limit_github
 from app.models.github_connection import GitHubConnection
 from app.models.report import Report
 from app.models.user import User
 from app.models.workspace import WorkspaceMember
+from app.routers.reports import _serialize_report
 from app.schemas.report import ReportResponse
 from app.services.github_service import (
     create_github_issue,
@@ -25,14 +27,16 @@ from app.services.github_service import (
     validate_repo_full_name,
     verify_oauth_state,
 )
+from app.services.sanitization import sanitize_url, scrub_secrets
+from app.services.storage_service import create_signed_url
 
 router = APIRouter(tags=["github"])
 
 
 class GitHubCallbackRequest(BaseModel):
     code: str
+    state: str
     workspace_id: UUID | None = None
-    state: str | None = None
 
 
 class GitHubExportRequest(BaseModel):
@@ -40,35 +44,27 @@ class GitHubExportRequest(BaseModel):
     include_screenshot_link: bool = True
 
 
-@router.get("/api/github/auth-url")
+@router.get("/api/github/auth-url", dependencies=[Depends(rate_limit_github)])
 async def github_auth_url(
     workspace_id: UUID = Query(...),
     current_user: User = Depends(get_current_user),
-    _: WorkspaceMember = Depends(require_workspace_member),
+    _: WorkspaceMember = Depends(require_workspace_admin),
 ) -> dict:
     state = sign_oauth_state(workspace_id, current_user.id)
     return {"url": get_github_oauth_url(state=state)}
 
 
-@router.post("/api/github/callback")
+@router.post("/api/github/callback", dependencies=[Depends(rate_limit_github)])
 async def github_callback(
     body: GitHubCallbackRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if body.state is not None:
-        workspace_id = verify_oauth_state(body.state, current_user.id)
-        if body.workspace_id is not None and body.workspace_id != workspace_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Workspace mismatch in OAuth state.",
-            )
-    elif body.workspace_id is not None:
-        workspace_id = body.workspace_id
-    else:
+    workspace_id = verify_oauth_state(body.state, current_user.id)
+    if body.workspace_id is not None and body.workspace_id != workspace_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Missing OAuth state or workspace_id.",
+            detail="Workspace mismatch in OAuth state.",
         )
 
     membership = (
@@ -79,8 +75,11 @@ async def github_callback(
             )
         )
     ).scalar_one_or_none()
-    if membership is None:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Workspace access denied")
+    if membership is None or membership.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Workspace admin permissions required",
+        )
 
     token_data = await exchange_code_for_token(body.code)
     access_token = token_data["access_token"]
@@ -104,7 +103,7 @@ async def github_callback(
     }
 
 
-@router.get("/api/github/connections")
+@router.get("/api/github/connections", dependencies=[Depends(rate_limit_github)])
 async def get_connections(
     workspace_id: UUID = Query(...),
     _: WorkspaceMember = Depends(require_workspace_member),
@@ -126,7 +125,30 @@ async def get_connections(
     ]
 
 
-@router.get("/api/github/repos")
+@router.delete(
+    "/api/github/connections/{connection_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(rate_limit_github)],
+)
+async def delete_connection(
+    connection_id: UUID,
+    workspace_id: UUID = Query(...),
+    _: WorkspaceMember = Depends(require_workspace_admin),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    res = await db.execute(
+        select(GitHubConnection).where(
+            GitHubConnection.id == connection_id,
+            GitHubConnection.workspace_id == workspace_id,
+        )
+    )
+    conn = res.scalar_one_or_none()
+    if conn is None:
+        return
+    await db.delete(conn)
+
+
+@router.get("/api/github/repos", dependencies=[Depends(rate_limit_github)])
 async def get_repos(
     workspace_id: UUID = Query(...),
     _: WorkspaceMember = Depends(require_workspace_member),
@@ -150,6 +172,7 @@ async def get_repos(
 @router.post(
     "/api/workspaces/{workspace_id}/reports/{report_id}/github/export",
     response_model=ReportResponse,
+    dependencies=[Depends(rate_limit_github)],
 )
 async def export_report_to_github(
     workspace_id: UUID,
@@ -190,27 +213,29 @@ async def export_report_to_github(
 
     sections = []
     if report.description:
-        sections.append(f"### Description\n{report.description}")
+        sections.append(f"### Description\n{scrub_secrets(report.description)}")
     if report.observed_behavior:
-        sections.append(f"### Observed Behavior\n{report.observed_behavior}")
+        sections.append(f"### Observed Behavior\n{scrub_secrets(report.observed_behavior)}")
     if report.expected_behavior:
-        sections.append(f"### Expected Behavior\n{report.expected_behavior}")
+        sections.append(f"### Expected Behavior\n{scrub_secrets(report.expected_behavior)}")
     if report.reproduction_steps:
-        sections.append(f"### Reproduction Steps\n{report.reproduction_steps}")
+        sections.append(f"### Reproduction Steps\n{scrub_secrets(report.reproduction_steps)}")
 
+    safe_url = sanitize_url(report.page_url) if report.page_url else None
     meta_lines = [
         f"- **Severity**: `{report.severity}`",
-        f"- **Page URL**: {report.page_url or 'N/A'}",
+        f"- **Page URL**: {safe_url or 'N/A'}",
         f"- **Viewport**: {report.viewport_info}",
         f"- **Browser**: {report.browser_info}",
     ]
     sections.append("### Technical Context\n" + "\n".join(meta_lines))
 
     if body.include_screenshot_link and report.attachments:
-        att_links = "\n".join(
-            f"- [{att.file_name}]({att.file_path})" for att in report.attachments
-        )
-        sections.append(f"### Evidence\n{att_links}")
+        att_links = []
+        for att in report.attachments:
+            signed_url = await create_signed_url(att.storage_key, att.bucket, att.file_path)
+            att_links.append(f"- [{att.file_name}]({signed_url})")
+        sections.append("### Evidence\n" + "\n".join(att_links))
 
     sections.append("\n---\n*Exported from BugSnap*")
     issue_body = "\n\n".join(sections)
@@ -218,7 +243,7 @@ async def export_report_to_github(
     issue = await create_github_issue(
         access_token=decrypt_token(conn.access_token),
         repo_full_name=body.repo_full_name,
-        title=report.title,
+        title=scrub_secrets(report.title) or report.title,
         body=issue_body,
         labels=["bug"],
     )
@@ -227,4 +252,4 @@ async def export_report_to_github(
     report.github_issue_number = issue["number"]
     await db.flush()
     await db.refresh(report)
-    return ReportResponse.model_validate(report)
+    return await _serialize_report(report)
