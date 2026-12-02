@@ -400,7 +400,7 @@ export default function App() {
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Aaditya"
+                  placeholder="Your full name"
                   className={inputClass}
                 />
               </div>
@@ -430,7 +430,9 @@ export default function App() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
-                    authMode === "signup" ? "Min. 8 characters" : "••••••••"
+                    authMode === "signup"
+                      ? "Min. 8 characters"
+                      : "Enter your password"
                   }
                   className={`${inputClass} pr-8`}
                   required
@@ -442,9 +444,9 @@ export default function App() {
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {showPassword ? (
-                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -460,7 +462,7 @@ export default function App() {
                     type={showPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Re-enter password"
                     className={inputClass}
                     required
                   />

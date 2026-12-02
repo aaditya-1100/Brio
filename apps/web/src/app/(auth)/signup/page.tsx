@@ -98,7 +98,7 @@ export default function SignupPage() {
               id="fullName"
               name="fullName"
               autoComplete="name"
-              placeholder="Aaditya"
+              placeholder="Your full name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
             />
@@ -135,7 +135,7 @@ export default function SignupPage() {
               id="confirmPassword"
               name="confirmPassword"
               autoComplete="new-password"
-              placeholder="••••••••"
+              placeholder="Re-enter password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
