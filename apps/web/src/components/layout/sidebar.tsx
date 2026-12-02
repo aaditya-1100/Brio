@@ -69,7 +69,9 @@ export function Sidebar({
             label: "Workspace Settings",
             href: `/workspaces/${currentWorkspace.id}/settings`,
             icon: Settings,
-            active: pathname.includes(`/workspaces/${currentWorkspace.id}/settings`),
+            active: pathname.includes(
+              `/workspaces/${currentWorkspace.id}/settings`
+            ),
           },
         ]
       : []),
@@ -82,20 +84,22 @@ export function Sidebar({
   ];
 
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-[#2f3336] bg-black">
-      <div className="flex h-14 items-center justify-between border-b border-[#2f3336] px-4">
+    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-border bg-card">
+      <div className="flex h-12 items-center justify-between border-b border-border px-3.5">
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          className="flex items-center gap-2.5"
+          className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-icon.png"
             alt="BugSnap"
-            className="h-7 w-7 rounded-md bg-white object-contain p-0.5"
+            width={22}
+            height={22}
+            className="h-[22px] w-[22px] rounded bg-white object-contain p-0.5"
           />
-          <span className="text-sm font-semibold tracking-tight text-white">
+          <span className="text-[13px] font-semibold tracking-tight text-foreground">
             BugSnap
           </span>
         </Link>
@@ -103,28 +107,32 @@ export function Sidebar({
           <button
             type="button"
             onClick={onNavigate}
-            className="rounded-lg p-1 text-[#71767b] hover:bg-[#16181c] hover:text-white md:hidden"
+            aria-label="Close navigation"
+            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:hidden"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : null}
       </div>
 
-      <div className="p-3">
+      <div className="p-2.5">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex w-full items-center justify-between rounded-xl border border-[#2f3336] bg-[#16181c] px-3 py-2 text-left text-xs font-medium text-white transition-colors hover:border-zinc-600 focus:outline-none">
+            <button
+              type="button"
+              className="flex h-8 w-full items-center justify-between rounded-md border border-border bg-secondary/70 px-2.5 text-left text-[13px] font-medium text-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] transition-colors hover:border-white/[0.16] hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               <span className="truncate">
                 {currentWorkspace ? currentWorkspace.name : "Select workspace"}
               </span>
-              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-[#71767b]" />
+              <ChevronsUpDown
+                className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="w-52 border-[#2f3336] bg-[#16181c]"
-            align="start"
-          >
-            <DropdownMenuLabel className="text-[#71767b]">
+          <DropdownMenuContent className="w-52" align="start">
+            <DropdownMenuLabel>
               Workspaces ({workspaces.length})
             </DropdownMenuLabel>
             {workspaces.map((ws) => {
@@ -140,26 +148,32 @@ export function Sidebar({
                 >
                   <span className="truncate">{ws.name}</span>
                   {selected ? (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-white" />
+                    <Check
+                      className="h-3.5 w-3.5 shrink-0 text-foreground"
+                      aria-hidden="true"
+                    />
                   ) : null}
                 </DropdownMenuItem>
               );
             })}
-            <DropdownMenuSeparator className="bg-[#2f3336]" />
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
                 router.push("/workspaces/new");
                 onNavigate?.();
               }}
             >
-              <Plus className="h-3.5 w-3.5 text-[#71767b]" />
+              <Plus
+                className="h-3.5 w-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
               New workspace
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -169,20 +183,32 @@ export function Sidebar({
               prefetch={true}
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150",
+                "relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 item.active
-                  ? "bg-[#16181c] text-white"
-                  : "text-[#71767b] hover:bg-[#16181c]/60 hover:text-[#e7e9ea]"
+                  ? "bg-secondary text-foreground sheen-top"
+                  : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
-              {item.label}
+              {item.active ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-[#5E6AD2]"
+                />
+              ) : null}
+              <Icon
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0",
+                  item.active ? "text-foreground" : "text-muted-foreground"
+                )}
+                aria-hidden="true"
+              />
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-auto border-t border-[#2f3336] p-3">
+      <div className="mt-auto border-t border-border p-2.5">
         <UserNav user={user} />
       </div>
     </aside>

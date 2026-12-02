@@ -574,3 +574,26 @@ def test_15_extension_manifest_and_privacy_controls():
     assert "sanitizeUrl" in metadata_ts
     assert "scrubSecrets" in metadata_ts
     assert "includeConsoleErrors" in metadata_ts
+
+
+# 16. Alembic version role-grant cleanup assertions
+def test_16_alembic_version_grants_cleanup():
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    api_root = Path(__file__).resolve().parents[1]
+    m005_path = api_root / "alembic" / "versions" / "005_revoke_alembic_version_grants.py"
+    m005 = m005_path.read_text(encoding="utf-8")
+
+    assert 'revision: str = "005_revoke_alembic_version_grants"' in m005
+    assert 'down_revision: Union[str, None] = "004_user_consents"' in m005
+    assert "REVOKE REFERENCES, TRIGGER, TRUNCATE ON TABLE public.alembic_version FROM {role};" in m005
+    assert "GRANT REFERENCES, TRIGGER, TRUNCATE ON TABLE public.alembic_version TO {role};" in m005
+    assert "ROLES = (\"anon\", \"authenticated\")" in m005
+    assert "ROW LEVEL SECURITY" not in m005
+    assert "storage.buckets" not in m005
+
+    alembic_cfg = Config(str(api_root / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(api_root / "alembic"))
+    script = ScriptDirectory.from_config(alembic_cfg)
+    assert script.get_heads() == ["005_revoke_alembic_version_grants"]

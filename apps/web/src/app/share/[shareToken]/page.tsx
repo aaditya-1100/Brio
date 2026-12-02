@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { LoadingSkeleton } from "@/components/shared/loading";
@@ -24,97 +25,127 @@ export default function SharedReportPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl p-8">
-        <LoadingSkeleton rows={4} />
+      <div className="min-h-screen bg-background">
+        <div className="mx-auto max-w-4xl p-8">
+          <LoadingSkeleton rows={4} />
+        </div>
       </div>
     );
   }
 
   if (!report) {
     return (
-      <div className="mx-auto max-w-md p-16 text-center text-sm text-zinc-400">
-        This shared report link is invalid or expired.
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <Card className="surface-elevated max-w-md border-border">
+          <CardContent className="p-6 text-center text-[13px] text-muted-foreground">
+            This shared report link is invalid or expired.
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-6 py-10">
-      <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/logo-icon.png"
-            alt="BugSnap"
-            className="h-6 w-6 rounded bg-white object-contain p-0.5"
-          />
-          BugSnap Shared Report
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="glass-chrome sticky top-0 z-30 border-b border-border">
+        <div className="mx-auto flex h-12 max-w-4xl items-center justify-between px-4 sm:px-6">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-[13px] font-semibold tracking-tight text-foreground"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-icon.png"
+              alt="BugSnap"
+              width={22}
+              height={22}
+              className="h-[22px] w-[22px] rounded bg-white object-contain p-0.5"
+            />
+            <span>BugSnap</span>
+            <span className="font-mono text-[11px] font-normal text-muted-foreground">
+              / shared report
+            </span>
+          </Link>
+          <div className="flex items-center gap-1.5">
+            <Badge variant="secondary" className="capitalize">
+              {report.severity}
+            </Badge>
+            <Badge variant="outline" className="capitalize">
+              {report.status.replace("_", " ")}
+            </Badge>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="capitalize">
-            {report.severity}
-          </Badge>
-          <Badge variant="outline" className="capitalize">
-            {report.status.replace("_", " ")}
-          </Badge>
-        </div>
-      </div>
+      </header>
 
-      <h1 className="text-2xl font-semibold text-zinc-50">{report.title}</h1>
+      <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-6">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+          {report.title}
+        </h1>
 
-      {report.attachments.map((att) => {
-        const src = att.signed_url.startsWith("http")
-          ? att.signed_url
-          : `${API_BASE_URL}${att.signed_url}`;
-        return (
-          <Card key={att.id}>
-            <CardContent className="p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={src}
-                alt="Bug report screenshot"
-                className="max-h-[480px] w-full rounded bg-zinc-950 object-contain"
-              />
-            </CardContent>
-          </Card>
-        );
-      })}
+        {report.attachments.map((att) => {
+          const src = att.signed_url.startsWith("http")
+            ? att.signed_url
+            : `${API_BASE_URL}${att.signed_url}`;
+          return (
+            <Card key={att.id} className="surface-elevated overflow-hidden">
+              <CardContent className="p-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={src}
+                  alt="Bug report screenshot"
+                  className="max-h-[480px] w-full rounded bg-background object-contain"
+                />
+              </CardContent>
+            </Card>
+          );
+        })}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Details</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm text-zinc-300">
-          {report.description ? (
-            <div>
-              <div className="text-xs font-medium text-zinc-500">Description</div>
-              <p className="mt-1 whitespace-pre-wrap">{report.description}</p>
-            </div>
-          ) : null}
-          {report.observed_behavior ? (
-            <div>
-              <div className="text-xs font-medium text-zinc-500">Observed</div>
-              <p className="mt-1 whitespace-pre-wrap">{report.observed_behavior}</p>
-            </div>
-          ) : null}
-          {report.expected_behavior ? (
-            <div>
-              <div className="text-xs font-medium text-zinc-500">Expected</div>
-              <p className="mt-1 whitespace-pre-wrap">{report.expected_behavior}</p>
-            </div>
-          ) : null}
-          {report.reproduction_steps ? (
-            <div>
-              <div className="text-xs font-medium text-zinc-500">
-                Reproduction Steps
+        <Card className="surface-elevated">
+          <CardHeader className="pb-3">
+            <CardTitle>Report Details</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-[13px] leading-relaxed text-foreground/90">
+            {report.description ? (
+              <div>
+                <div className="text-[11px] font-medium text-muted-foreground">
+                  Description
+                </div>
+                <p className="mt-1 whitespace-pre-wrap">{report.description}</p>
               </div>
-              <p className="mt-1 whitespace-pre-wrap">
-                {report.reproduction_steps}
-              </p>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+            ) : null}
+            {report.observed_behavior ? (
+              <div>
+                <div className="text-[11px] font-medium text-muted-foreground">
+                  Observed
+                </div>
+                <p className="mt-1 whitespace-pre-wrap">
+                  {report.observed_behavior}
+                </p>
+              </div>
+            ) : null}
+            {report.expected_behavior ? (
+              <div>
+                <div className="text-[11px] font-medium text-muted-foreground">
+                  Expected
+                </div>
+                <p className="mt-1 whitespace-pre-wrap">
+                  {report.expected_behavior}
+                </p>
+              </div>
+            ) : null}
+            {report.reproduction_steps ? (
+              <div>
+                <div className="text-[11px] font-medium text-muted-foreground">
+                  Reproduction Steps
+                </div>
+                <p className="mt-1 whitespace-pre-wrap">
+                  {report.reproduction_steps}
+                </p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      </main>
     </div>
   );
 }

@@ -1,250 +1,375 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Camera,
   CheckCircle2,
   EyeOff,
   Github,
+  Link2,
   Lock,
+  MousePointerClick,
   ShieldCheck,
   Sparkles,
-  Zap,
+  Terminal,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 
-const STEPS = [
+const WORKFLOW_STEPS = [
   {
-    icon: Camera,
-    title: "1. Snip or Capture",
-    description:
-      "Drag a box over any broken UI element or snap the full viewport. URL, browser, and viewport size are attached automatically.",
-  },
-  {
+    step: "01",
     icon: EyeOff,
-    title: "2. Annotate & Redact",
+    title: "Capture & Redact",
     description:
-      "Draw crisp arrows and highlights in the full-screen editor. Pixelate sensitive emails, tokens, or PII before upload.",
+      "Snip any region or capture the full viewport with our Chrome extension. Draw crisp arrows and pixelate emails, keys, or PII client-side before upload.",
+    meta: "Canvas pixelation baked locally",
   },
   {
+    step: "02",
     icon: Sparkles,
-    title: "3. AI Structure",
+    title: "AI Report",
     description:
-      "Convert raw screenshots and optional console errors into a clean, editable report separating observed facts from assumptions.",
+      "Turn raw screenshots and optional console errors into an editable, structured bug report that separates observed facts from reproduction hypotheses.",
+    meta: "Structured draft in seconds",
   },
   {
+    step: "03",
     icon: Github,
-    title: "4. Export to GitHub",
+    title: "Share or Export to GitHub",
     description:
-      "Review the AI draft, approve it, and create a developer-ready GitHub Issue with screenshot evidence in one click.",
+      "Send a clean read-only link to teammates or clients, or export the reviewed report straight into your repository as a GitHub Issue.",
+    meta: "One-click issue sync",
+  },
+];
+
+const PRIVACY_PILLARS = [
+  {
+    icon: Lock,
+    title: "Client-side redaction",
+    description:
+      "Sensitive regions are pixelated in your browser canvas before bytes ever leave your machine.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "No silent session replay",
+    description:
+      "Capture runs only when you trigger it. Never collects background cookies, passwords, or localStorage.",
+  },
+  {
+    icon: Link2,
+    title: "Least-privilege permissions",
+    description:
+      "On-demand active-tab capture and scoped workspace share links you can revoke or expire anytime.",
   },
 ];
 
 export default function LandingPage() {
   return (
     <div className="relative overflow-hidden">
-      {/* Subtle monochrome radial spotlight */}
+      {/* Subtle Linear-style indigo top atmospheric glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-40 h-[480px] bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.09),transparent_65%)]"
+        className="pointer-events-none absolute inset-x-0 -top-24 h-[520px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(94,106,210,0.18),transparent_70%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5E6AD2]/40 to-transparent"
       />
 
-      <div className="relative mx-auto max-w-6xl px-6 py-20 sm:py-28">
+      <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+        {/* Hero */}
         <section className="mx-auto max-w-3xl text-center">
-          <Badge
-            variant="secondary"
-            className="mb-6 rounded-full border-[#2f3336] bg-[#16181c] px-3.5 py-1 text-xs text-[#e7e9ea]"
-          >
-            Privacy-first visual bug reporting
-          </Badge>
-          <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground sheen-top">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-[#5E6AD2]"
+            />
+            <span>Privacy-first visual bug reporting</span>
+          </div>
+
+          <h1 className="text-balance text-4xl font-semibold tracking-[-0.03em] text-foreground sm:text-6xl sm:leading-[1.06]">
             From bug spotted to bug understood.
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[#71767b] sm:text-lg">
-            Go from a screenshot to a clean, private, developer-ready GitHub
-            issue in under two minutes. Built for indie developers, small teams,
-            and agencies—without enterprise bloat.
+
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-[17px]">
+            Capture a screenshot in Chrome, redact sensitive data locally,
+            generate an AI-structured report, and export a developer-ready
+            GitHub Issue in under two minutes.
           </p>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" className="rounded-full px-6" asChild>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Button size="lg" asChild>
               <Link href="/signup">
                 Start free
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="rounded-full border-[#2f3336] bg-[#16181c] px-6 hover:bg-[#202327]"
-              asChild
-            >
+            <Button size="lg" variant="outline" asChild>
               <Link href="/login">Open dashboard</Link>
             </Button>
           </div>
-          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-[#71767b]">
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
-            <span>
-              No silent session replay · Client-side redaction · Least-privilege permissions
-            </span>
+        </section>
+
+        {/* Product Preview Frame */}
+        <section aria-label="BugSnap product preview" className="mt-14 sm:mt-16">
+          <div className="surface-elevated overflow-hidden rounded-xl border border-border">
+            {/* Window Chrome */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/80 px-4 py-2.5">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
+                <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
+                <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
+              </div>
+
+              <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span>bugsnap.app</span>
+                <span className="text-white/20">/</span>
+                <span>reports</span>
+                <span className="text-white/20">/</span>
+                <span className="text-foreground">BS-104</span>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-400">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                />
+                <span>GitHub #42 synced</span>
+              </div>
+            </div>
+
+            {/* Split Workspace Preview */}
+            <div className="grid divide-y divide-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+              {/* Left: Annotated & Redacted Screenshot Canvas */}
+              <div className="flex flex-col justify-between bg-background/60 p-4 sm:p-5 lg:col-span-7">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+                    <span>viewport 1440×900</span>
+                    <span className="text-white/20">·</span>
+                    <span>Chrome 130</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] text-foreground">
+                      <EyeOff className="h-3 w-3 text-[#5E6AD2]" aria-hidden="true" />
+                      2 redactions baked
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                      <MousePointerClick className="h-3 w-3" aria-hidden="true" />
+                      1 annotation
+                    </span>
+                  </div>
+                </div>
+
+                {/* Mocked Captured UI Surface */}
+                <div className="relative my-4 rounded-lg border border-border bg-card p-5">
+                  <div className="flex items-center justify-between border-b border-border pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2.5 w-20 rounded bg-white/10" />
+                      <span className="h-2.5 w-12 rounded bg-white/5" />
+                    </div>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      /checkout
+                    </span>
+                  </div>
+
+                  <div className="mt-4 space-y-3">
+                    {/* Redacted PII Row */}
+                    <div className="flex items-center justify-between rounded-md border border-border bg-background/70 px-3 py-2">
+                      <span className="text-[11px] text-muted-foreground">
+                        Customer
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          aria-label="Redacted email"
+                          className="inline-block h-3.5 w-32 rounded-sm bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.16)_0px,rgba(255,255,255,0.16)_4px,rgba(255,255,255,0.05)_4px,rgba(255,255,255,0.05)_8px)]"
+                        />
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          pixelated
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Redacted Payment Row */}
+                    <div className="flex items-center justify-between rounded-md border border-border bg-background/70 px-3 py-2">
+                      <span className="text-[11px] text-muted-foreground">
+                        Token
+                      </span>
+                      <span
+                        aria-label="Redacted token"
+                        className="inline-block h-3.5 w-24 rounded-sm bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.16)_0px,rgba(255,255,255,0.16)_4px,rgba(255,255,255,0.05)_4px,rgba(255,255,255,0.05)_8px)]"
+                      />
+                    </div>
+
+                    {/* Annotated Faulty Control */}
+                    <div className="relative pt-1">
+                      <div className="inline-flex items-center gap-2 rounded-md border border-[#5E6AD2] bg-[#5E6AD2]/15 px-3 py-1.5 text-xs font-medium text-foreground shadow-[0_0_0_3px_rgba(94,106,210,0.12)]">
+                        <span>Complete Checkout</span>
+                        <span className="rounded bg-[#5E6AD2] px-1.5 py-0.5 font-mono text-[10px] text-white">
+                          unresponsive
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Console Error Strip */}
+                <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                  <Terminal
+                    className="h-3.5 w-3.5 shrink-0 text-amber-400"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">
+                    TypeError: Cannot read properties of undefined at{" "}
+                    <span className="text-foreground">checkout.ts:42</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Right: AI-Structured Draft & Export */}
+              <div className="flex flex-col justify-between bg-card p-4 sm:p-5 lg:col-span-5">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between border-b border-border pb-3">
+                    <div className="flex items-center gap-2">
+                      <Sparkles
+                        className="h-3.5 w-3.5 text-[#5E6AD2]"
+                        aria-hidden="true"
+                      />
+                      <span className="text-[13px] font-medium text-foreground">
+                        AI-Structured Draft
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground">
+                      <CheckCircle2
+                        className="h-3 w-3 text-emerald-400"
+                        aria-hidden="true"
+                      />
+                      Reviewed
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 text-[13px]">
+                    <div>
+                      <div className="text-[11px] font-medium text-muted-foreground">
+                        Observed behavior
+                      </div>
+                      <p className="mt-1 leading-relaxed text-foreground">
+                        Clicking &ldquo;Complete Checkout&rdquo; throws an
+                        uncaught TypeError and leaves the submit button stuck in
+                        a disabled state.
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] font-medium text-muted-foreground">
+                        Steps to reproduce
+                      </div>
+                      <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
+                        <li>Navigate to /checkout with an active cart</li>
+                        <li>Click Complete Checkout on Chrome 130</li>
+                      </ol>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] tabular-nums">
+                      <div className="rounded-md border border-border bg-background/60 px-2.5 py-1.5">
+                        <div className="text-[10px] text-muted-foreground">
+                          Severity
+                        </div>
+                        <div className="mt-0.5 text-amber-400">High</div>
+                      </div>
+                      <div className="rounded-md border border-border bg-background/60 px-2.5 py-1.5">
+                        <div className="text-[10px] text-muted-foreground">
+                          Share link
+                        </div>
+                        <div className="mt-0.5 text-foreground">Active</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between rounded-md border border-border bg-secondary/80 px-3 py-2 text-xs sheen-top">
+                  <div className="flex items-center gap-2 text-foreground">
+                    <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="font-medium">Issue #42 created</span>
+                  </div>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    app/issues/42
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Product Preview Card */}
-        <section className="mt-16">
-          <div className="overflow-hidden rounded-2xl border border-[#2f3336] bg-[#16181c] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#2f3336] bg-black px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-                <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-                <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-              </div>
-              <span className="font-mono text-[11px] text-[#71767b]">
-                bugsnap.app / reports / #BS-104
-              </span>
-              <span className="rounded-full border border-[#2f3336] px-2 py-0.5 text-[10px] text-emerald-400">
-                Exported to GitHub
-              </span>
-            </div>
-            <div className="grid gap-6 p-6 md:grid-cols-5">
-              <div className="flex flex-col justify-between rounded-xl border border-[#2f3336] bg-black p-4 md:col-span-3">
-                <div className="flex items-center justify-between text-xs text-[#71767b]">
-                  <span>Captured Viewport · 1440×900</span>
-                  <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] text-white">
-                    2 Redactions Baked
-                  </span>
-                </div>
-                <div className="my-6 space-y-3 rounded-lg border border-dashed border-[#2f3336] p-5">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3 w-24 rounded bg-zinc-800" />
-                    <span className="h-3 w-14 rounded bg-amber-400/30 ring-1 ring-amber-400" />
-                  </div>
-                  <div className="h-8 w-44 rounded-lg border border-amber-400 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-300">
-                    Checkout button unresponsive
-                  </div>
-                  <div className="h-4 w-36 rounded bg-zinc-800/80 blur-[2px]" />
-                </div>
-                <div className="flex items-center gap-2 text-[11px] text-[#71767b]">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>Console error attached: TypeError at checkout.ts:42</span>
-                </div>
-              </div>
-
-              <div className="space-y-4 rounded-xl border border-[#2f3336] bg-black p-4 md:col-span-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white">
-                    AI Structured Draft
-                  </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-black">
-                    Reviewed
-                  </span>
-                </div>
-                <div className="space-y-2.5 text-xs">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-[#71767b]">
-                      Observed
-                    </div>
-                    <p className="mt-0.5 text-[#e7e9ea]">
-                      Clicking &ldquo;Checkout&rdquo; throws a TypeError and
-                      leaves the button disabled.
-                    </p>
-                  </div>
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-[#71767b]">
-                      Reproduction
-                    </div>
-                    <ol className="mt-0.5 list-decimal space-y-0.5 pl-4 text-[#71767b]">
-                      <li>Open /checkout on Chrome 130</li>
-                      <li>Click Checkout button</li>
-                    </ol>
-                  </div>
-                </div>
-                <div className="pt-2">
-                  <div className="flex items-center justify-center gap-1.5 rounded-full bg-white py-2 text-xs font-semibold text-black">
-                    <Github className="h-3.5 w-3.5" />
-                    GitHub Issue #42 Created
-                  </div>
-                </div>
-              </div>
+        {/* 3-Step Workflow Bento */}
+        <section id="workflow" className="mt-20 sm:mt-24">
+          <div className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-balance text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">
+                Three steps from bug to GitHub Issue
+              </h2>
+              <p className="mt-1.5 text-[14px] text-muted-foreground">
+                No background session replay tax. No bloated project-management
+                overhead.
+              </p>
             </div>
           </div>
-        </section>
 
-        {/* 4-Step Workflow */}
-        <section id="workflow" className="mt-24">
-          <div className="mb-10 text-center">
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              One focused workflow
-            </h2>
-            <p className="mt-2 text-sm text-[#71767b]">
-              No session replay tax. No bloated project-management suite.
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((step) => {
-              const Icon = step.icon;
+          <div className="grid gap-4 md:grid-cols-3">
+            {WORKFLOW_STEPS.map((item) => {
+              const Icon = item.icon;
               return (
-                <Card
-                  key={step.title}
-                  className="transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-600"
+                <div
+                  key={item.step}
+                  className="group surface-elevated flex flex-col justify-between rounded-xl border border-border p-5 transition-colors hover:border-white/[0.16]"
                 >
-                  <CardContent className="pt-5">
-                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg border border-[#2f3336] bg-black text-white">
-                      <Icon className="h-4 w-4" />
+                  <div>
+                    <div className="mb-4 flex items-center justify-between">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-secondary text-foreground sheen-top">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                        {item.step}
+                      </span>
                     </div>
-                    <h3 className="text-sm font-semibold text-white">
-                      {step.title}
+                    <h3 className="text-sm font-medium text-foreground">
+                      {item.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#71767b]">
-                      {step.description}
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                      {item.description}
                     </p>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <div className="mt-5 border-t border-border pt-3 font-mono text-[11px] text-muted-foreground">
+                    {item.meta}
+                  </div>
+                </div>
               );
             })}
           </div>
         </section>
 
-        {/* Privacy & Speed Pillars */}
-        <section id="security" className="mt-24">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card>
-              <CardContent className="pt-5">
-                <Lock className="mb-3 h-5 w-5 text-white" />
-                <h3 className="text-sm font-semibold text-white">
-                  Privacy by default
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#71767b]">
-                  Never collects cookies, passwords, or localStorage. Sensitive
-                  areas are pixelated client-side before upload.
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-5">
-                <Zap className="mb-3 h-5 w-5 text-white" />
-                <h3 className="text-sm font-semibold text-white">
-                  Under two minutes
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#71767b]">
-                  Snip the exact bug, add an arrow, let AI structure the steps,
-                  and ship straight to GitHub Issues.
-                </p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-5">
-                <Github className="mb-3 h-5 w-5 text-white" />
-                <h3 className="text-sm font-semibold text-white">
-                  GitHub-first workflow
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#71767b]">
-                  Share read-only links with clients or export reviewed tickets
-                  directly into your team&apos;s repository.
-                </p>
-              </CardContent>
-            </Card>
+        {/* Privacy-First Callout Strip */}
+        <section id="security" className="mt-16 sm:mt-20">
+          <div className="surface-elevated overflow-hidden rounded-xl border border-border">
+            <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+              {PRIVACY_PILLARS.map((pillar) => {
+                const Icon = pillar.icon;
+                return (
+                  <div key={pillar.title} className="p-5">
+                    <div className="mb-2.5 flex items-center gap-2">
+                      <Icon
+                        className="h-4 w-4 text-[#5E6AD2]"
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-[13px] font-medium text-foreground">
+                        {pillar.title}
+                      </h3>
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {pillar.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
       </div>

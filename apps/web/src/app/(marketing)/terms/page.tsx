@@ -8,22 +8,20 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16">
-      <div className="mb-10 space-y-2 border-b border-[#2f3336] pb-8">
-        <p className="text-xs font-medium uppercase tracking-wider text-[#71767b]">
-          Legal
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight text-white">
+    <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 sm:py-16">
+      <div className="mb-8 space-y-2 border-b border-border pb-6">
+        <p className="font-mono text-[11px] text-[#5E6AD2]">Legal</p>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">
           Terms of Service
         </h1>
-        <p className="text-sm text-[#71767b]">
-          Effective date: November 28, 2026 &middot; Version 2026-11-28
+        <p className="font-mono text-xs tabular-nums text-muted-foreground">
+          Effective date: November 28, 2026 · Version 2026-11-28
         </p>
       </div>
 
-      <div className="space-y-8 text-sm leading-relaxed text-[#e7e9ea]/90">
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-white">
+      <div className="divide-y divide-border text-[13px] leading-relaxed text-muted-foreground">
+        <section className="space-y-2 py-5 first:pt-0">
+          <h2 className="text-sm font-medium text-foreground">
             1. Acceptance of Terms
           </h2>
           <p>
@@ -32,7 +30,7 @@ export default function TermsPage() {
             Service and our{" "}
             <Link
               href="/privacy"
-              className="text-white underline underline-offset-4 hover:text-zinc-300"
+              className="text-foreground underline underline-offset-4 transition-colors hover:text-white"
             >
               Privacy Policy
             </Link>
@@ -40,8 +38,8 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-white">
+        <section className="space-y-2 py-5">
+          <h2 className="text-sm font-medium text-foreground">
             2. Accounts &amp; Security
           </h2>
           <p>
@@ -52,8 +50,8 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-white">
+        <section className="space-y-2 py-5">
+          <h2 className="text-sm font-medium text-foreground">
             3. Workspaces &amp; User Content
           </h2>
           <p>
@@ -65,8 +63,8 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-white">
+        <section className="space-y-2 py-5">
+          <h2 className="text-sm font-medium text-foreground">
             4. Acceptable Use
           </h2>
           <p>
@@ -77,15 +75,15 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-white">
+        <section className="space-y-2 py-5">
+          <h2 className="text-sm font-medium text-foreground">
             5. Account Termination &amp; Deletion
           </h2>
           <p>
             You may permanently delete your account at any time from{" "}
             <Link
               href="/account"
-              className="text-white underline underline-offset-4 hover:text-zinc-300"
+              className="text-foreground underline underline-offset-4 transition-colors hover:text-white"
             >
               Account Settings
             </Link>
@@ -94,8 +92,8 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-white">
+        <section className="space-y-2 py-5 last:pb-0">
+          <h2 className="text-sm font-medium text-foreground">
             6. Disclaimer &amp; Limitation of Liability
           </h2>
           <p>

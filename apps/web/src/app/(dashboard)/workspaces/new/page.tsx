@@ -42,11 +42,14 @@ export default function NewWorkspacePage() {
         title="Create workspace"
         description="A workspace holds your projects, members, and bug reports."
       />
-      <Card>
+      <Card className="surface-elevated">
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4 pt-5">
             {error ? (
-              <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+              <div
+                role="alert"
+                className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+              >
                 {error}
               </div>
             ) : null}
@@ -54,6 +57,7 @@ export default function NewWorkspacePage() {
               <Label htmlFor="name">Workspace name</Label>
               <Input
                 id="name"
+                name="name"
                 placeholder="Acme Studio"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -70,7 +74,7 @@ export default function NewWorkspacePage() {
               Cancel
             </Button>
             <Button type="submit" disabled={loading}>
-              {loading ? "Creating..." : "Create workspace"}
+              {loading ? "Creating…" : "Create workspace"}
             </Button>
           </CardFooter>
         </form>

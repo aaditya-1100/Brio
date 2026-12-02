@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bug, FolderKanban, Layers, Plus } from "lucide-react";
+import { ArrowRight, Bug, FolderKanban, Layers, Plus } from "lucide-react";
 
 import { useDashboard } from "@/components/layout/dashboard-context";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -21,34 +21,34 @@ export default function DashboardPage() {
         actions={
           <Button asChild size="sm">
             <Link href="/workspaces/new">
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               New workspace
             </Link>
           </Button>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-[#71767b]">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card className="surface-elevated">
+          <CardHeader className="pb-1.5">
+            <CardTitle className="text-[11px] font-medium text-muted-foreground">
               Workspaces
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold text-white">
+            <div className="font-mono text-2xl font-semibold tabular-nums text-foreground">
               {workspaces.length}
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-medium text-[#71767b]">
+        <Card className="surface-elevated">
+          <CardHeader className="pb-1.5">
+            <CardTitle className="text-[11px] font-medium text-muted-foreground">
               Active Plan
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold capitalize text-white">
+            <div className="text-2xl font-semibold capitalize text-foreground">
               {workspaces[0]?.plan || "Free"}
             </div>
           </CardContent>
@@ -57,30 +57,33 @@ export default function DashboardPage() {
           <Link
             href={`/workspaces/${workspaces[0].id}/reports`}
             prefetch={true}
-            className="block"
+            className="block rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            <Card className="h-full cursor-pointer transition-all duration-150 hover:border-zinc-500 hover:bg-[#1d2025]">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-xs font-medium text-[#71767b]">
+            <Card className="surface-elevated h-full cursor-pointer transition-colors hover:border-white/[0.16] hover:bg-secondary/60">
+              <CardHeader className="pb-1.5">
+                <CardTitle className="text-[11px] font-medium text-muted-foreground">
                   Quick Access
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-sm font-medium text-white">
-                  Open latest reports →
+                <div className="inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                  <span>Open latest reports</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 </div>
               </CardContent>
             </Card>
           </Link>
         ) : (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-[#71767b]">
+          <Card className="surface-elevated">
+            <CardHeader className="pb-1.5">
+              <CardTitle className="text-[11px] font-medium text-muted-foreground">
                 Quick Access
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <span className="text-sm text-[#71767b]">No workspace yet</span>
+              <span className="text-[13px] text-muted-foreground">
+                No workspace yet
+              </span>
             </CardContent>
           </Card>
         )}
@@ -94,27 +97,32 @@ export default function DashboardPage() {
           action={
             <Button asChild size="sm">
               <Link href="/workspaces/new">
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Create workspace
               </Link>
             </Button>
           }
         />
       ) : (
-        <div className="space-y-3">
-          <h2 className="text-sm font-medium text-[#e7e9ea]">
+        <div className="space-y-2.5">
+          <h2 className="text-xs font-medium text-muted-foreground">
             Your workspaces
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {workspaces.map((ws) => (
-              <Link key={ws.id} href={`/workspaces/${ws.id}`} prefetch={true}>
-                <Card className="transition-all duration-150 hover:border-zinc-600 hover:bg-[#1d2025]">
+              <Link
+                key={ws.id}
+                href={`/workspaces/${ws.id}`}
+                prefetch={true}
+                className="block rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <Card className="surface-elevated transition-colors hover:border-white/[0.16] hover:bg-secondary/60">
                   <CardContent className="flex items-center justify-between p-4">
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-white">
+                      <div className="truncate text-[13px] font-medium text-foreground">
                         {ws.name}
                       </div>
-                      <div className="mt-0.5 text-xs text-[#71767b]">
+                      <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                         /{ws.slug}
                       </div>
                     </div>
@@ -129,17 +137,17 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <Card>
-        <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+      <Card className="surface-elevated">
+        <CardContent className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#2f3336] bg-black text-white">
-              <Bug className="h-4 w-4" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-foreground sheen-top">
+              <Bug className="h-4 w-4 text-[#5E6AD2]" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-sm font-medium text-white">
+              <div className="text-[13px] font-medium text-foreground">
                 BugSnap Capture Chrome Extension
               </div>
-              <p className="mt-0.5 text-xs text-[#71767b]">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Capture or snip any webpage, pixelate sensitive info, and open
                 directly in the full-screen editor.
               </p>
@@ -148,7 +156,7 @@ export default function DashboardPage() {
           {workspaces[0] ? (
             <Button variant="outline" size="sm" asChild>
               <Link href={`/workspaces/${workspaces[0].id}/projects`}>
-                <FolderKanban className="h-4 w-4" />
+                <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
                 View projects
               </Link>
             </Button>

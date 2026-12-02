@@ -18,7 +18,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black p-6">
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div className="w-full max-w-md">
           <LoadingSkeleton rows={3} />
         </div>
@@ -27,7 +27,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-black text-[#e7e9ea]">
+    <div className="flex min-h-screen bg-background text-foreground">
       {/* Desktop sticky full-height sidebar */}
       <div className="hidden md:block">
         <Sidebar
@@ -41,7 +41,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-background/80 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-10">

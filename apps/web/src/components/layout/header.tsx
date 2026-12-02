@@ -20,39 +20,43 @@ export function Header({
   const router = useRouter();
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-[#2f3336] bg-black/85 px-4 backdrop-blur-md sm:px-6">
-      <div className="flex items-center gap-2.5">
+    <header className="glass-chrome sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-border px-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2.5">
         {onOpenMobileMenu ? (
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation"
-            className="rounded-lg border border-[#2f3336] p-1.5 text-[#e7e9ea] hover:bg-[#16181c] md:hidden"
+            className="rounded-md border border-border bg-card p-1.5 text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:hidden"
           >
-            <Menu className="h-4 w-4" />
+            <Menu className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         ) : null}
 
-        <div className="flex items-center gap-1 rounded-full border border-[#2f3336] bg-[#16181c] p-0.5">
+        <div className="flex items-center gap-0.5 rounded-md border border-border bg-card p-0.5">
           <button
             type="button"
             onClick={() => router.back()}
+            aria-label="Go back"
             title="Go back"
-            className="rounded-full p-1 text-[#71767b] transition-colors hover:bg-black hover:text-white"
+            className="rounded-[4px] p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => router.forward()}
+            aria-label="Go forward"
             title="Go forward"
-            className="rounded-full p-1 text-[#71767b] transition-colors hover:bg-black hover:text-white"
+            className="rounded-[4px] p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
 
-        <span className="text-sm font-medium text-[#e7e9ea]">{title}</span>
+        <span className="truncate text-[13px] font-medium text-foreground">
+          {title}
+        </span>
       </div>
 
       <div className="flex items-center gap-3 md:hidden">

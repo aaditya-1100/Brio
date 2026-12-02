@@ -83,7 +83,9 @@ export default function EditorApp() {
             setProjectId(chosenProj);
           }
         } catch {
-          setError("Session expired. Please sign in from the BugSnap side panel.");
+          setError(
+            "Session expired. Please sign in from the BugSnap side panel."
+          );
         }
       }
       setLoading(false);
@@ -140,41 +142,54 @@ export default function EditorApp() {
     }
   }
 
+  const inputClass =
+    "h-8 w-full rounded-md border border-border bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-colors hover:border-white/[0.16] focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+  const selectClass =
+    "h-8 w-full appearance-none rounded-md border border-border bg-background px-2.5 pr-7 text-xs text-foreground transition-colors hover:border-white/[0.16] focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black text-sm text-[#71767b]">
-        Loading BugSnap Editor...
+      <div className="flex min-h-screen items-center justify-center bg-background text-[13px] text-muted-foreground">
+        Loading BugSnap Editor…
       </div>
     );
   }
 
   if (!capture && !createdReportId) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-black p-6 text-center">
-        <p className="text-sm text-[#e7e9ea]">No pending screenshot capture found.</p>
-        <p className="mt-1 text-xs text-[#71767b]">
-          Open the BugSnap side panel and capture or snip a page first.
-        </p>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">
+        <div className="surface-elevated max-w-sm rounded-lg border border-border p-5">
+          <p className="text-[13px] font-medium text-foreground">
+            No pending screenshot capture found.
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Open the BugSnap side panel and capture or snip a page first.
+          </p>
+        </div>
       </div>
     );
   }
 
   if (createdReportId) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black p-6">
-        <div className="w-full max-w-md rounded-2xl border border-[#2f3336] bg-[#16181c] p-6 text-center">
-          <CheckCircle2 className="mx-auto mb-3 h-9 w-9 text-emerald-400" />
-          <h1 className="text-lg font-semibold text-white">Report submitted</h1>
-          <p className="mt-1 text-sm text-[#71767b]">
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <div className="surface-elevated w-full max-w-md rounded-lg border border-border p-6 text-center">
+          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h1 className="text-base font-medium text-foreground">
+            Report submitted
+          </h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">
             Your annotated &amp; redacted screenshot is saved in BugSnap.
           </p>
-          <p className="mt-3 rounded-lg border border-[#2f3336] bg-black px-3 py-2 font-mono text-xs text-[#e7e9ea]">
+          <p className="mt-3 rounded-md border border-border bg-background px-3 py-2 font-mono text-xs tabular-nums text-foreground">
             ID: {createdReportId}
           </p>
           <button
             type="button"
             onClick={() => window.close()}
-            className="mt-5 w-full rounded-full bg-white py-2.5 text-sm font-semibold text-black hover:bg-zinc-200"
+            className="sheen-top mt-5 h-9 w-full rounded-md bg-foreground text-[13px] font-medium text-background transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             Close Editor Tab
           </button>
@@ -184,30 +199,35 @@ export default function EditorApp() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-[#e7e9ea] lg:h-screen lg:overflow-hidden">
-      <header className="flex h-13 shrink-0 items-center justify-between border-b border-[#2f3336] bg-black px-5 py-2.5">
-        <div className="flex items-center gap-2.5">
+    <div className="flex min-h-screen flex-col bg-background text-foreground lg:h-screen lg:overflow-hidden">
+      <header className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-5">
+        <div className="flex items-center gap-2">
           <img
             src="/logo-icon.png"
             alt="BugSnap"
-            className="h-7 w-7 rounded-md bg-white object-contain p-0.5"
+            width={22}
+            height={22}
+            className="h-[22px] w-[22px] rounded bg-white object-contain p-0.5"
           />
-          <span className="text-sm font-semibold tracking-tight text-white">
+          <span className="text-[13px] font-semibold tracking-tight text-foreground">
             BugSnap
+          </span>
+          <span className="font-mono text-[11px] text-muted-foreground">
+            / editor
           </span>
         </div>
         <button
           type="button"
           onClick={() => window.close()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#2f3336] px-3 py-1.5 text-xs text-[#e7e9ea] hover:bg-[#16181c]"
+          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-secondary/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
           Discard
         </button>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <main className="flex min-h-0 flex-1 flex-col p-4">
+        <main className="flex min-h-0 flex-1 flex-col bg-background p-3.5 sm:p-4">
           {capture ? (
             <AnnotationEditor
               ref={editorRef}
@@ -216,42 +236,58 @@ export default function EditorApp() {
           ) : null}
         </main>
 
-        <aside className="w-full shrink-0 overflow-y-auto border-t border-[#2f3336] bg-[#16181c] p-5 lg:w-[350px] lg:border-l lg:border-t-0">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <h2 className="text-sm font-semibold text-white">Bug Details</h2>
-              <p className="mt-0.5 text-xs text-[#71767b]">
+        <aside className="w-full shrink-0 overflow-y-auto border-t border-border bg-card p-4 sm:p-5 lg:w-[340px] lg:border-l lg:border-t-0">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div className="border-b border-border pb-3">
+              <h2 className="text-[13px] font-medium text-foreground">
+                Bug Details
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Add context before sending to your BugSnap workspace.
               </p>
             </div>
 
             {error ? (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
+              <div
+                role="alert"
+                className="rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive"
+              >
                 {error}
               </div>
             ) : null}
 
             <div className="grid grid-cols-2 gap-2.5">
               <div className="space-y-1">
-                <label className="text-xs text-[#71767b]">Workspace</label>
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Workspace
+                </label>
                 <div className="relative">
                   <select
                     value={workspaceId}
                     onChange={(e) => handleWorkspaceChange(e.target.value)}
-                    className="w-full appearance-none rounded-lg border border-[#2f3336] bg-black px-3 py-2 pr-7 text-xs text-white transition-colors hover:border-zinc-500 focus:border-white focus:outline-none"
+                    className={selectClass}
                     required
                   >
                     {workspaces.map((w) => (
-                      <option key={w.id} value={w.id} className="bg-[#16181c] text-white">
+                      <option
+                        key={w.id}
+                        value={w.id}
+                        className="bg-card text-foreground"
+                      >
                         {w.name}
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71767b]" />
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-[#71767b]">Project</label>
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Project
+                </label>
                 <div className="relative">
                   <select
                     value={projectId}
@@ -259,69 +295,95 @@ export default function EditorApp() {
                       setProjectId(e.target.value);
                       setSelectionPrefs({ projectId: e.target.value });
                     }}
-                    className="w-full appearance-none rounded-lg border border-[#2f3336] bg-black px-3 py-2 pr-7 text-xs text-white transition-colors hover:border-zinc-500 focus:border-white focus:outline-none"
+                    className={selectClass}
                     required
                   >
                     {projects.length === 0 ? (
-                      <option value="" className="bg-[#16181c] text-white">No projects</option>
+                      <option value="" className="bg-card text-foreground">
+                        No projects
+                      </option>
                     ) : (
                       projects.map((p) => (
-                        <option key={p.id} value={p.id} className="bg-[#16181c] text-white">
+                        <option
+                          key={p.id}
+                          value={p.id}
+                          className="bg-card text-foreground"
+                        >
                           {p.name}
                         </option>
                       ))
                     )}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71767b]" />
+                  <ChevronDown
+                    className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </div>
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-[#71767b]">Title</label>
+              <label className="text-[11px] font-medium text-muted-foreground">
+                Title
+              </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#2f3336] bg-black px-3 py-2 text-xs text-white"
+                className={inputClass}
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-[#71767b]">
+              <label className="text-[11px] font-medium text-muted-foreground">
                 What happened? (optional)
               </label>
               <textarea
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe what you expected vs what actually happened..."
-                className="w-full rounded-lg border border-[#2f3336] bg-black px-3 py-2 text-xs text-white placeholder:text-[#71767b]"
+                placeholder="Describe what you expected vs what actually happened…"
+                className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs text-foreground placeholder:text-muted-foreground transition-colors hover:border-white/[0.16] focus-visible:border-ring/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-[#71767b]">Severity</label>
+              <label className="text-[11px] font-medium text-muted-foreground">
+                Severity
+              </label>
               <div className="relative">
                 <select
                   value={severity}
                   onChange={(e) => setSeverity(e.target.value)}
-                  className="w-full appearance-none rounded-lg border border-[#2f3336] bg-black px-3 py-2 pr-8 text-xs text-white transition-colors hover:border-zinc-500 focus:border-white focus:outline-none"
+                  className={selectClass}
                 >
-                  <option value="critical" className="bg-[#16181c] text-white">Critical</option>
-                  <option value="high" className="bg-[#16181c] text-white">High</option>
-                  <option value="medium" className="bg-[#16181c] text-white">Medium</option>
-                  <option value="low" className="bg-[#16181c] text-white">Low</option>
-                  <option value="unknown" className="bg-[#16181c] text-white">Unknown</option>
+                  <option value="critical" className="bg-card text-foreground">
+                    Critical
+                  </option>
+                  <option value="high" className="bg-card text-foreground">
+                    High
+                  </option>
+                  <option value="medium" className="bg-card text-foreground">
+                    Medium
+                  </option>
+                  <option value="low" className="bg-card text-foreground">
+                    Low
+                  </option>
+                  <option value="unknown" className="bg-card text-foreground">
+                    Unknown
+                  </option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71767b]" />
+                <ChevronDown
+                  className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
               </div>
             </div>
 
             {capture ? (
-              <div className="space-y-1 rounded-xl border border-[#2f3336] bg-black p-3 text-[11px] text-[#71767b]">
-                <div className="truncate text-[#e7e9ea]">
+              <div className="space-y-1 rounded-md border border-border bg-background p-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <div className="truncate text-foreground/90">
                   URL: {capture.pageUrl || "N/A"}
                 </div>
                 <div>
@@ -335,14 +397,17 @@ export default function EditorApp() {
             <button
               type="submit"
               disabled={submitting || !projectId}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-sm font-semibold text-black hover:bg-zinc-200 disabled:opacity-50"
+              className="sheen-top inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-foreground text-[13px] font-medium text-background transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
             >
-              <Send className="h-4 w-4" />
-              {submitting ? "Submitting..." : "Send Report"}
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              {submitting ? "Submitting…" : "Send Report"}
             </button>
 
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#71767b]">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+              <ShieldCheck
+                className="h-3.5 w-3.5 text-emerald-400"
+                aria-hidden="true"
+              />
               Redactions are permanently baked in before upload.
             </div>
           </form>

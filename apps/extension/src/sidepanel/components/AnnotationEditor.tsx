@@ -29,13 +29,43 @@ interface AnnotationEditorProps {
   maxWidth?: number;
 }
 
-const TOOLS: { id: AnnotationTool; label: string; hint: string; icon: typeof Square }[] = [
-  { id: "select", label: "Select", hint: "Click to move/resize · Press Delete to remove", icon: MousePointer },
+const TOOLS: {
+  id: AnnotationTool;
+  label: string;
+  hint: string;
+  icon: typeof Square;
+}[] = [
+  {
+    id: "select",
+    label: "Select",
+    hint: "Click to move/resize · Press Delete to remove",
+    icon: MousePointer,
+  },
   { id: "rect", label: "Rect", hint: "Drag to frame an issue", icon: Square },
-  { id: "arrow", label: "Arrow", hint: "Drag to point directly at a bug", icon: ArrowUpRight },
-  { id: "highlight", label: "Highlight", hint: "Drag to highlight text or UI (switch color if needed)", icon: Highlighter },
-  { id: "text", label: "Text", hint: "Click anywhere on the screenshot to add a note", icon: Type },
-  { id: "blur", label: "Redact", hint: "Drag over sensitive data to pixelate permanently", icon: EyeOff },
+  {
+    id: "arrow",
+    label: "Arrow",
+    hint: "Drag to point directly at a bug",
+    icon: ArrowUpRight,
+  },
+  {
+    id: "highlight",
+    label: "Highlight",
+    hint: "Drag to highlight text or UI (switch color if needed)",
+    icon: Highlighter,
+  },
+  {
+    id: "text",
+    label: "Text",
+    hint: "Click anywhere on the screenshot to add a note",
+    icon: Type,
+  },
+  {
+    id: "blur",
+    label: "Redact",
+    hint: "Drag over sensitive data to pixelate permanently",
+    icon: EyeOff,
+  },
 ];
 
 const SWATCHES = [
@@ -448,7 +478,7 @@ export const AnnotationEditor = forwardRef<
 
   return (
     <div className="flex h-full flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2f3336] bg-[#16181c] px-2.5 py-1.5">
+      <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-2 py-1.5">
         <div className="flex flex-wrap items-center gap-1">
           {TOOLS.map((t) => {
             const Icon = t.icon;
@@ -459,31 +489,32 @@ export const AnnotationEditor = forwardRef<
                 type="button"
                 title={t.label}
                 onClick={() => setTool(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                   active
-                    ? "bg-white text-black"
-                    : "text-[#e7e9ea] hover:bg-[#202327]"
+                    ? "bg-[#5E6AD2] text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.label}
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-full border border-[#2f3336] bg-black px-2 py-1">
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1">
             {SWATCHES.map((s) => (
               <button
                 key={s.id}
                 type="button"
+                aria-label={`Color: ${s.label}`}
                 title={`Color: ${s.label}`}
                 onClick={() => setColor(s.hex)}
                 style={{ backgroundColor: s.hex }}
-                className={`h-3.5 w-3.5 rounded-full transition-transform ${
+                className={`h-3.5 w-3.5 rounded-full transition-transform focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                   color === s.hex
-                    ? "scale-110 ring-2 ring-white ring-offset-1 ring-offset-black"
+                    ? "scale-110 ring-2 ring-white ring-offset-1 ring-offset-background"
                     : "opacity-75 hover:opacity-100"
                 }`}
               />
@@ -493,7 +524,7 @@ export const AnnotationEditor = forwardRef<
           <button
             type="button"
             onClick={() => setFitMode((m) => (m === "fit" ? "actual" : "fit"))}
-            className="rounded-full border border-[#2f3336] px-2.5 py-1 text-[11px] font-medium text-[#e7e9ea] hover:bg-[#202327]"
+            className="rounded-md border border-border bg-secondary/70 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {fitMode === "fit" ? "Fit Screen" : "100%"}
           </button>
@@ -501,45 +532,48 @@ export const AnnotationEditor = forwardRef<
           {hasSelection ? (
             <button
               type="button"
+              aria-label="Delete selected"
               title="Delete selected"
               onClick={handleDeleteSelected}
-              className="rounded-full p-1.5 text-red-400 hover:bg-[#202327]"
+              className="rounded-md p-1.5 text-destructive transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
 
           <button
             type="button"
+            aria-label="Undo"
             title="Undo"
             onClick={handleUndo}
-            className="rounded-full p-1.5 text-[#71767b] hover:bg-[#202327] hover:text-white"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            <Undo2 className="h-3.5 w-3.5" />
+            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
+            aria-label="Clear all"
             title="Clear all"
             onClick={handleClear}
-            className="rounded-full p-1.5 text-[#71767b] hover:bg-[#202327] hover:text-white"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
       <div
         ref={containerRef}
-        className={`flex flex-1 items-center justify-center rounded-2xl border border-[#2f3336] bg-black p-2 ${
+        className={`flex flex-1 items-center justify-center rounded-lg border border-border bg-background p-2 ${
           fitMode === "fit" ? "overflow-hidden" : "overflow-auto"
         }`}
       >
         <canvas ref={canvasElRef} />
       </div>
 
-      <div className="flex items-center justify-between px-1 text-[11px] text-[#71767b]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
         <span>
-          <strong className="font-medium text-[#e7e9ea]">
+          <strong className="font-medium text-foreground">
             {activeToolMeta?.label}:
           </strong>{" "}
           {activeToolMeta?.hint}

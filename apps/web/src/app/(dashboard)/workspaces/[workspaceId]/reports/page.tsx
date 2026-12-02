@@ -28,7 +28,18 @@ const STATUS_LABELS: Record<string, string> = {
   closed: "Closed",
 };
 
-const SEVERITY_VARIANT: Record<string, "destructive" | "warning" | "secondary" | "default"> = {
+const STATUS_DOT: Record<string, string> = {
+  new: "bg-[#5E6AD2]",
+  triaged: "bg-amber-400",
+  in_progress: "bg-sky-400",
+  resolved: "bg-emerald-400",
+  closed: "bg-zinc-500",
+};
+
+const SEVERITY_VARIANT: Record<
+  string,
+  "destructive" | "warning" | "secondary" | "default"
+> = {
   critical: "destructive",
   high: "warning",
   medium: "default",
@@ -61,24 +72,28 @@ export default function ReportsListPage() {
   }, [workspaceId, search, statusFilter, severityFilter]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
       <PageHeader
         title="Bug Reports"
         description={`${total} captured report${total === 1 ? "" : "s"} in this workspace.`}
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-zinc-500" />
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative min-w-[220px] flex-1">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
-            placeholder="Search by title, description, or URL..."
+            aria-label="Search bug reports"
+            placeholder="Search by title, description, or URL…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8"
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-36">
+          <SelectTrigger className="w-36" aria-label="Filter by status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -91,7 +106,7 @@ export default function ReportsListPage() {
           </SelectContent>
         </Select>
         <Select value={severityFilter} onValueChange={setSeverityFilter}>
-          <SelectTrigger className="w-36">
+          <SelectTrigger className="w-36" aria-label="Filter by severity">
             <SelectValue placeholder="Severity" />
           </SelectTrigger>
           <SelectContent>
@@ -114,36 +129,45 @@ export default function ReportsListPage() {
           description="Capture a screenshot with the BugSnap Chrome extension or adjust your filters."
         />
       ) : (
-        <div className="divide-y divide-zinc-800/80 rounded-lg border border-zinc-800 bg-zinc-900/40">
+        <div className="surface-elevated divide-y divide-border overflow-hidden rounded-lg border border-border">
           {reports.map((report) => (
             <Link
               key={report.id}
               href={`/workspaces/${workspaceId}/reports/${report.id}`}
-              className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-zinc-900 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring sm:flex-row sm:items-center"
             >
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-zinc-100">
-                    {report.title}
-                  </span>
-                  {report.github_issue_url ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-zinc-700 px-1.5 py-0.5 text-[10px] text-zinc-300">
-                      <ExternalLink className="h-2.5 w-2.5" />#
-                      {report.github_issue_number}
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[report.status] || "bg-zinc-500"}`}
+                />
+                <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
+                  {report.id.slice(0, 6).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-[13px] font-medium text-foreground">
+                      {report.title}
                     </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                  <span className="truncate max-w-md">
-                    {report.page_url || "No URL"}
-                  </span>
-                  <span>·</span>
-                  <span>
-                    {new Date(report.created_at).toLocaleDateString()}
-                  </span>
+                    {report.github_issue_url ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+                        <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                        #{report.github_issue_number}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <span className="max-w-md truncate">
+                      {report.page_url || "No URL"}
+                    </span>
+                    <span className="text-white/20">·</span>
+                    <span>
+                      {new Date(report.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 pl-5 sm:pl-0">
                 <Badge
                   variant={SEVERITY_VARIANT[report.severity] || "secondary"}
                   className="capitalize"

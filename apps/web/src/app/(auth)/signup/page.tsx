@@ -43,7 +43,9 @@ export default function SignupPage() {
       return;
     }
     if (!termsAccepted || !privacyAccepted) {
-      setError("Please accept the Terms of Service and Privacy Policy to continue.");
+      setError(
+        "Please accept the Terms of Service and Privacy Policy to continue."
+      );
       return;
     }
 
@@ -71,17 +73,22 @@ export default function SignupPage() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Create your account</CardTitle>
-        <CardDescription>
+    <Card className="surface-elevated border-border">
+      <CardHeader className="space-y-1 p-5 pb-4">
+        <CardTitle className="text-base font-medium tracking-tight text-foreground">
+          Create your account
+        </CardTitle>
+        <CardDescription className="text-[13px] text-muted-foreground">
           Start capturing clean, developer-ready bug reports in minutes.
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-3.5 px-5 pb-4 pt-0">
           {error ? (
-            <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            <div
+              role="alert"
+              className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+            >
               {error}
             </div>
           ) : null}
@@ -89,6 +96,8 @@ export default function SignupPage() {
             <Label htmlFor="fullName">Full name</Label>
             <Input
               id="fullName"
+              name="fullName"
+              autoComplete="name"
               placeholder="Aaditya"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -98,7 +107,10 @@ export default function SignupPage() {
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              name="email"
               type="email"
+              autoComplete="email"
+              spellCheck={false}
               placeholder="you@company.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -109,6 +121,8 @@ export default function SignupPage() {
             <Label htmlFor="password">Password</Label>
             <PasswordInput
               id="password"
+              name="password"
+              autoComplete="new-password"
               placeholder="Min. 8 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -119,6 +133,8 @@ export default function SignupPage() {
             <Label htmlFor="confirmPassword">Confirm password</Label>
             <PasswordInput
               id="confirmPassword"
+              name="confirmPassword"
+              autoComplete="new-password"
               placeholder="••••••••"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -126,20 +142,20 @@ export default function SignupPage() {
             />
           </div>
 
-          <div className="space-y-2.5 pt-1 text-xs text-zinc-300">
+          <div className="space-y-2 rounded-md border border-border bg-background/60 p-3 text-xs text-foreground">
             <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
                 checked={termsAccepted}
                 onChange={(e) => setTermsAccepted(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-white"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-border bg-card accent-[#5E6AD2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
-              <span>
+              <span className="leading-relaxed text-muted-foreground">
                 I agree to the{" "}
                 <Link
                   href="/terms"
                   target="_blank"
-                  className="text-white underline underline-offset-4 hover:text-zinc-300"
+                  className="text-foreground underline underline-offset-4 transition-colors hover:text-white"
                 >
                   Terms of Service
                 </Link>
@@ -152,14 +168,14 @@ export default function SignupPage() {
                 type="checkbox"
                 checked={privacyAccepted}
                 onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-white"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-border bg-card accent-[#5E6AD2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
-              <span>
+              <span className="leading-relaxed text-muted-foreground">
                 I have read and understood the{" "}
                 <Link
                   href="/privacy"
                   target="_blank"
-                  className="text-white underline underline-offset-4 hover:text-zinc-300"
+                  className="text-foreground underline underline-offset-4 transition-colors hover:text-white"
                 >
                   Privacy Policy
                 </Link>
@@ -167,20 +183,20 @@ export default function SignupPage() {
               </span>
             </label>
 
-            <label className="flex cursor-pointer items-start gap-2.5 text-zinc-400">
+            <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
                 checked={marketingOptIn}
                 onChange={(e) => setMarketingOptIn(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-white"
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-border bg-card accent-[#5E6AD2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
-              <span>
+              <span className="leading-relaxed text-muted-foreground">
                 I agree to receive product updates, announcements and occasional
                 marketing emails from Bugsnap.{" "}
                 <Link
                   href="/privacy#marketing"
                   target="_blank"
-                  className="text-zinc-300 underline underline-offset-4 hover:text-white"
+                  className="text-foreground/80 underline underline-offset-4 transition-colors hover:text-foreground"
                 >
                   Learn more
                 </Link>
@@ -188,17 +204,20 @@ export default function SignupPage() {
             </label>
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-3">
+        <CardFooter className="flex flex-col gap-3 px-5 pb-5 pt-1">
           <Button
             type="submit"
             className="w-full"
             disabled={loading || !termsAccepted || !privacyAccepted}
           >
-            {loading ? "Creating account..." : "Create account"}
+            {loading ? "Creating account…" : "Create account"}
           </Button>
-          <p className="text-center text-xs text-zinc-400">
+          <p className="text-center text-xs text-muted-foreground">
             Already have an account?{" "}
-            <Link href="/login" className="text-white underline-offset-4 hover:underline">
+            <Link
+              href="/login"
+              className="text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               Sign in
             </Link>
           </p>

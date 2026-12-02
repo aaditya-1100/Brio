@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, FileText, LogOut, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  FileText,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 
 import { useDashboard } from "@/components/layout/dashboard-context";
 import { PageHeader } from "@/components/shared/page-header";
@@ -38,7 +44,8 @@ export default function AccountSettingsPage() {
   const [savingPrefs, setSavingPrefs] = useState(false);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deletionPreview, setDeletionPreview] = useState<DeletionPreview | null>(null);
+  const [deletionPreview, setDeletionPreview] =
+    useState<DeletionPreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [workspaceActions, setWorkspaceActions] = useState<
     Record<string, { action: "transfer" | "delete"; new_owner_id: string }>
@@ -177,36 +184,44 @@ export default function AccountSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader
         title="Account Settings"
         description="Manage your personal profile, preferences, legal policies, and account data."
       />
 
       {message ? (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-400">
+        <div
+          role="status"
+          className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400"
+        >
           {message}
         </div>
       ) : null}
       {error ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400">
+        <div
+          role="alert"
+          className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+        >
           {error}
         </div>
       ) : null}
 
-      <Card>
+      <Card className="surface-elevated">
         <CardHeader>
-          <CardTitle className="text-base">Profile</CardTitle>
+          <CardTitle>Profile</CardTitle>
           <CardDescription>
             Your name and email associated with BugSnap.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSaveProfile} className="space-y-4">
+          <form onSubmit={handleSaveProfile} className="space-y-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="fullName">Full name</Label>
               <Input
                 id="fullName"
+                name="fullName"
+                autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Your name"
@@ -216,20 +231,18 @@ export default function AccountSettingsPage() {
               <Label htmlFor="email">Email address</Label>
               <Input id="email" value={user?.email || ""} disabled />
             </div>
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-1">
               <Button type="submit" size="sm" disabled={saving}>
-                {saving ? "Saving..." : "Save Profile"}
+                {saving ? "Saving…" : "Save Profile"}
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="surface-elevated">
         <CardHeader>
-          <CardTitle className="text-base">
-            Communication &amp; Marketing Preferences
-          </CardTitle>
+          <CardTitle>Communication &amp; Marketing Preferences</CardTitle>
           <CardDescription>
             Control whether BugSnap may send you product updates and marketing
             emails. Essential security and transactional emails are always sent
@@ -237,17 +250,17 @@ export default function AccountSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-[#2f3336] bg-black px-4 py-3">
+          <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-border bg-background/60 px-3.5 py-3 transition-colors hover:border-white/[0.16]">
             <div className="space-y-0.5">
-              <div className="text-sm font-medium text-white">
+              <div className="text-[13px] font-medium text-foreground">
                 Product updates &amp; marketing emails
               </div>
-              <div className="text-xs text-[#71767b]">
+              <div className="text-xs text-muted-foreground">
                 Status:{" "}
-                <span className="font-medium text-zinc-200">
+                <span className="font-medium text-foreground">
                   {marketingOptIn ? "Opted in" : "Opted out"}
                 </span>{" "}
-                &middot; You can withdraw consent at any time.
+                · You can withdraw consent at any time.
               </div>
             </div>
             <input
@@ -256,54 +269,61 @@ export default function AccountSettingsPage() {
               disabled={savingPrefs}
               onChange={(e) => handleSaveMarketing(e.target.checked)}
               aria-label="Product updates and marketing emails"
-              className="mt-1 h-4 w-4 shrink-0 rounded border-zinc-700 bg-zinc-900 accent-white"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-border bg-card accent-[#5E6AD2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
           </label>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="surface-elevated">
         <CardHeader>
-          <CardTitle className="text-base">General, Security &amp; Legal</CardTitle>
+          <CardTitle>General, Security &amp; Legal</CardTitle>
           <CardDescription>
             Session status, workspace overview, and legal policies.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <div className="flex items-center justify-between rounded-xl border border-[#2f3336] bg-black px-4 py-3">
+        <CardContent className="space-y-3 text-[13px]">
+          <div className="flex items-center justify-between rounded-md border border-border bg-background/60 px-3.5 py-2.5">
             <div>
-              <div className="font-medium text-white">Workspaces joined</div>
-              <div className="text-xs text-[#71767b]">
+              <div className="font-medium text-foreground">
+                Workspaces joined
+              </div>
+              <div className="font-mono text-[11px] tabular-nums text-muted-foreground">
                 {workspaces.length} active workspace
                 {workspaces.length === 1 ? "" : "s"}
               </div>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-400">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-400">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               JWT Authenticated
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2f3336] bg-black px-4 py-3">
-            <div className="flex items-center gap-2 text-xs text-[#71767b]">
-              <FileText className="h-4 w-4 text-zinc-400" />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-background/60 px-3.5 py-2.5">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 Legal policies
-                {user?.legal_policy_version
-                  ? ` (accepted v${user.legal_policy_version})`
-                  : ""}
+                {user?.legal_policy_version ? (
+                  <span className="font-mono tabular-nums">
+                    {" "}
+                    (accepted v{user.legal_policy_version})
+                  </span>
+                ) : (
+                  ""
+                )}
               </span>
             </div>
             <div className="flex items-center gap-4 text-xs">
               <Link
                 href="/terms"
-                className="text-white underline underline-offset-4 hover:text-zinc-300"
+                className="text-foreground underline underline-offset-4 transition-colors hover:text-white"
               >
                 Terms of Service
               </Link>
               <Link
                 href="/privacy"
-                className="text-white underline underline-offset-4 hover:text-zinc-300"
+                className="text-foreground underline underline-offset-4 transition-colors hover:text-white"
               >
                 Privacy Policy
               </Link>
@@ -312,23 +332,25 @@ export default function AccountSettingsPage() {
 
           <div className="flex items-center justify-between pt-2">
             <div>
-              <div className="text-sm font-medium text-white">Sign out</div>
-              <div className="text-xs text-[#71767b]">
+              <div className="text-[13px] font-medium text-foreground">
+                Sign out
+              </div>
+              <div className="text-xs text-muted-foreground">
                 End your current browser session on this device.
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={handleSignOut}>
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               Sign out
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="border-red-500/30">
+      <Card className="surface-elevated border-red-500/25">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base text-red-400">
-            <AlertTriangle className="h-4 w-4" />
+          <CardTitle className="flex items-center gap-2 text-red-400">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             Danger Zone
           </CardTitle>
           <CardDescription>
@@ -337,8 +359,10 @@ export default function AccountSettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <div className="text-sm font-medium text-white">Delete account</div>
-            <p className="text-xs text-[#71767b]">
+            <div className="text-[13px] font-medium text-foreground">
+              Delete account
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Permanently deletes your profile, consent logs, solo workspaces,
               comments, GitHub OAuth credentials, and uploaded screenshots. If
               you own shared workspaces, you can transfer ownership before
@@ -351,7 +375,7 @@ export default function AccountSettingsPage() {
             className="shrink-0"
             onClick={openDeleteModal}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Delete Account
           </Button>
         </CardContent>
@@ -373,45 +397,48 @@ export default function AccountSettingsPage() {
           </DialogHeader>
 
           {deleteError ? (
-            <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            <div
+              role="alert"
+              className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+            >
               {deleteError}
             </div>
           ) : null}
 
           {loadingPreview ? (
-            <p className="text-xs text-zinc-400">
-              Checking owned workspaces and data...
+            <p className="text-xs text-muted-foreground">
+              Checking owned workspaces and data…
             </p>
           ) : deletionPreview ? (
             <div className="space-y-3 text-xs">
-              <div className="rounded-lg border border-zinc-800 bg-black/50 p-3 text-zinc-300">
-                <div>
-                  Solo owned workspaces to delete:{" "}
-                  <strong className="text-white">
+              <div className="space-y-1 rounded-md border border-border bg-background/70 p-3 text-muted-foreground">
+                <div className="flex items-center justify-between">
+                  <span>Solo owned workspaces to delete</span>
+                  <strong className="font-mono tabular-nums text-foreground">
                     {deletionPreview.owned_solo_workspaces_count}
                   </strong>
                 </div>
-                <div>
-                  Reports / attachments in owned workspaces:{" "}
-                  <strong className="text-white">
+                <div className="flex items-center justify-between">
+                  <span>Reports / attachments in owned workspaces</span>
+                  <strong className="font-mono tabular-nums text-foreground">
                     {deletionPreview.reports_count} reports,{" "}
                     {deletionPreview.attachments_count} attachments
                   </strong>
                 </div>
-                <div>
-                  GitHub OAuth connections to revoke:{" "}
-                  <strong className="text-white">
+                <div className="flex items-center justify-between">
+                  <span>GitHub OAuth connections to revoke</span>
+                  <strong className="font-mono tabular-nums text-foreground">
                     {deletionPreview.github_connections_count}
                   </strong>
                 </div>
               </div>
 
               {deletionPreview.owned_shared_workspaces.length > 0 ? (
-                <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                  <div className="font-semibold text-amber-300">
+                <div className="space-y-2 rounded-md border border-amber-500/25 bg-amber-500/5 p-3">
+                  <div className="font-medium text-amber-300">
                     Shared workspaces you own
                   </div>
-                  <p className="text-zinc-400">
+                  <p className="text-muted-foreground">
                     Choose whether to transfer ownership to a teammate or delete
                     each shared workspace:
                   </p>
@@ -423,15 +450,18 @@ export default function AccountSettingsPage() {
                     return (
                       <div
                         key={ws.id}
-                        className="space-y-2 rounded border border-zinc-800 bg-black/60 p-2.5"
+                        className="space-y-2 rounded-md border border-border bg-background/70 p-2.5"
                       >
-                        <div className="font-medium text-white">{ws.name}</div>
+                        <div className="font-medium text-foreground">
+                          {ws.name}
+                        </div>
                         <div className="flex flex-wrap gap-3">
-                          <label className="flex items-center gap-1.5 text-zinc-300">
+                          <label className="flex cursor-pointer items-center gap-1.5 text-foreground">
                             <input
                               type="radio"
                               name={`ws-${ws.id}`}
                               checked={current.action === "transfer"}
+                              className="accent-[#5E6AD2]"
                               onChange={() =>
                                 setWorkspaceActions((prev) => ({
                                   ...prev,
@@ -447,11 +477,12 @@ export default function AccountSettingsPage() {
                             />
                             Transfer ownership
                           </label>
-                          <label className="flex items-center gap-1.5 text-red-400">
+                          <label className="flex cursor-pointer items-center gap-1.5 text-red-400">
                             <input
                               type="radio"
                               name={`ws-${ws.id}`}
                               checked={current.action === "delete"}
+                              className="accent-red-500"
                               onChange={() =>
                                 setWorkspaceActions((prev) => ({
                                   ...prev,
@@ -467,6 +498,7 @@ export default function AccountSettingsPage() {
                         </div>
                         {current.action === "transfer" ? (
                           <select
+                            aria-label={`New owner for ${ws.name}`}
                             value={current.new_owner_id}
                             onChange={(e) =>
                               setWorkspaceActions((prev) => ({
@@ -477,7 +509,7 @@ export default function AccountSettingsPage() {
                                 },
                               }))
                             }
-                            className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs text-white"
+                            className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                           >
                             {ws.members.map((m) => (
                               <option key={m.user_id} value={m.user_id}>
@@ -510,8 +542,8 @@ export default function AccountSettingsPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="deleteConfirm">
-                Type <span className="font-mono text-white">DELETE</span> to
-                confirm
+                Type <span className="font-mono text-foreground">DELETE</span>{" "}
+                to confirm
               </Label>
               <Input
                 id="deleteConfirm"
@@ -543,7 +575,7 @@ export default function AccountSettingsPage() {
               }
               onClick={handleDeleteAccount}
             >
-              {deleting ? "Deleting account..." : "Permanently Delete Account"}
+              {deleting ? "Deleting account…" : "Permanently Delete Account"}
             </Button>
           </DialogFooter>
         </DialogContent>

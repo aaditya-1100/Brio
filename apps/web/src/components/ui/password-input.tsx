@@ -16,7 +16,7 @@ const PasswordInput = React.forwardRef<
       <input
         type={visible ? "text" : "password"}
         className={cn(
-          "flex h-9 w-full rounded-lg border border-[#2f3336] bg-black px-3 py-1 pr-9 text-sm text-white shadow-sm transition-colors placeholder:text-[#71767b] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-8 w-full rounded-md border border-input bg-background px-3 py-1 pr-9 text-[13px] text-foreground shadow-sm transition-colors placeholder:text-muted-foreground hover:border-white/[0.16] focus-visible:border-[#5E6AD2]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         ref={ref}
@@ -26,12 +26,12 @@ const PasswordInput = React.forwardRef<
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? "Hide password" : "Show password"}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[#71767b] transition-colors hover:text-white focus:outline-none"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         {visible ? (
-          <EyeOff className="h-4 w-4" />
+          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
         ) : (
-          <Eye className="h-4 w-4" />
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
         )}
       </button>
     </div>

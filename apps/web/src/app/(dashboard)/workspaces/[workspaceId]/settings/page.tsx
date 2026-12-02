@@ -120,27 +120,36 @@ export default function WorkspaceSettingsPage() {
       />
 
       {message ? (
-        <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+        <div
+          role="status"
+          className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400"
+        >
           {message}
         </div>
       ) : null}
       {error ? (
-        <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+        <div
+          role="alert"
+          className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+        >
           {error}
         </div>
       ) : null}
 
-      <Card>
+      <Card className="surface-elevated">
         <CardHeader>
-          <CardTitle className="text-base">General</CardTitle>
-          <CardDescription>Update your workspace display name.</CardDescription>
+          <CardTitle>General</CardTitle>
+          <CardDescription>
+            Update your workspace display name.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSaveName} className="flex items-end gap-3">
+          <form onSubmit={handleSaveName} className="flex items-end gap-2.5">
             <div className="flex-1 space-y-1.5">
               <Label htmlFor="wsName">Workspace name</Label>
               <Input
                 id="wsName"
+                name="wsName"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -153,21 +162,23 @@ export default function WorkspaceSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="surface-elevated">
         <CardHeader>
-          <CardTitle className="text-base">Members</CardTitle>
+          <CardTitle>Members</CardTitle>
           <CardDescription>
             Invite registered users to collaborate in this workspace.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-4">
           <form onSubmit={handleInvite} className="flex flex-wrap gap-2">
             <Input
               type="email"
+              name="inviteEmail"
+              aria-label="Teammate email"
               placeholder="teammate@company.com"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
-              className="flex-1 min-w-[200px]"
+              className="min-w-[200px] flex-1"
               required
             />
             <Select
@@ -183,34 +194,37 @@ export default function WorkspaceSettingsPage() {
               </SelectContent>
             </Select>
             <Button type="submit" size="sm">
-              <UserPlus className="h-4 w-4" />
+              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
               Add
             </Button>
           </form>
 
-          <div className="divide-y divide-zinc-800 rounded-md border border-zinc-800">
+          <div className="divide-y divide-border rounded-md border border-border bg-background/50">
             {members.map((m) => (
               <div
                 key={m.id}
-                className="flex items-center justify-between px-3 py-2.5 text-sm"
+                className="flex items-center justify-between gap-3 px-3 py-2 text-[13px]"
               >
-                <div>
-                  <div className="font-medium text-zinc-100">
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-foreground">
                     {m.full_name || m.email}
                   </div>
-                  <div className="text-xs text-zinc-500">{m.email}</div>
+                  <div className="truncate font-mono text-[11px] text-muted-foreground">
+                    {m.email}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Badge variant="secondary" className="capitalize">
                     {m.role}
                   </Badge>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-zinc-400 hover:text-red-400"
+                    aria-label={`Remove ${m.full_name || m.email}`}
+                    className="h-7 w-7 text-muted-foreground hover:text-red-400"
                     onClick={() => handleRemove(m.user_id)}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -219,10 +233,10 @@ export default function WorkspaceSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="surface-elevated">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Github className="h-4 w-4" />
+          <CardTitle className="flex items-center gap-2">
+            <Github className="h-4 w-4" aria-hidden="true" />
             GitHub Integration
           </CardTitle>
           <CardDescription>
@@ -231,19 +245,19 @@ export default function WorkspaceSettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
           {ghConnections.length > 0 ? (
-            <div className="text-sm text-zinc-200">
+            <div className="text-[13px] text-muted-foreground">
               Connected as{" "}
-              <span className="font-semibold text-white">
+              <span className="font-mono font-medium text-foreground">
                 @{ghConnections[0].github_username}
               </span>
             </div>
           ) : (
-            <div className="text-xs text-zinc-400">
+            <div className="text-xs text-muted-foreground">
               No GitHub account connected yet.
             </div>
           )}
           <Button variant="outline" size="sm" onClick={handleConnectGitHub}>
-            <Github className="h-4 w-4" />
+            <Github className="h-3.5 w-3.5" aria-hidden="true" />
             {ghConnections.length > 0 ? "Reconnect GitHub" : "Connect GitHub"}
           </Button>
         </CardContent>

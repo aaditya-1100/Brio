@@ -45,17 +45,22 @@ export default function LoginPage() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Sign in to BugSnap</CardTitle>
-        <CardDescription>
+    <Card className="surface-elevated border-border">
+      <CardHeader className="space-y-1 p-5 pb-4">
+        <CardTitle className="text-base font-medium tracking-tight text-foreground">
+          Sign in to BugSnap
+        </CardTitle>
+        <CardDescription className="text-[13px] text-muted-foreground">
           Enter your email and password to access your workspaces.
         </CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-3.5 px-5 pb-4 pt-0">
           {error ? (
-            <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            <div
+              role="alert"
+              className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+            >
               {error}
             </div>
           ) : null}
@@ -63,7 +68,10 @@ export default function LoginPage() {
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              name="email"
               type="email"
+              autoComplete="email"
+              spellCheck={false}
               placeholder="you@company.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -74,6 +82,8 @@ export default function LoginPage() {
             <Label htmlFor="password">Password</Label>
             <PasswordInput
               id="password"
+              name="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -81,13 +91,16 @@ export default function LoginPage() {
             />
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-3">
+        <CardFooter className="flex flex-col gap-3 px-5 pb-5 pt-1">
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Signing in..." : "Sign in"}
+            {loading ? "Signing in…" : "Sign in"}
           </Button>
-          <p className="text-center text-xs text-zinc-400">
+          <p className="text-center text-xs text-muted-foreground">
             Don&apos;t have an account?{" "}
-            <Link href="/signup" className="text-white underline-offset-4 hover:underline">
+            <Link
+              href="/signup"
+              className="text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
               Create one
             </Link>
           </p>

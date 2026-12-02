@@ -34,7 +34,7 @@ export default function ProjectsListPage() {
         actions={
           <Button size="sm" asChild>
             <Link href={`/workspaces/${workspaceId}/projects/new`}>
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               New project
             </Link>
           </Button>
@@ -51,7 +51,7 @@ export default function ProjectsListPage() {
           action={
             <Button size="sm" asChild>
               <Link href={`/workspaces/${workspaceId}/projects/new`}>
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Create project
               </Link>
             </Button>
@@ -60,19 +60,21 @@ export default function ProjectsListPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {projects.map((p) => (
-            <Card key={p.id}>
-              <CardContent className="flex items-start justify-between p-4">
+            <Card key={p.id} className="surface-elevated">
+              <CardContent className="flex items-start justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-zinc-100">
+                  <div className="truncate text-[13px] font-medium text-foreground">
                     {p.name}
                   </div>
                   {p.url ? (
-                    <div className="mt-0.5 truncate text-xs text-zinc-500">
+                    <div className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
                       {p.url}
                     </div>
                   ) : null}
                   {p.description ? (
-                    <p className="mt-2 text-xs text-zinc-400">{p.description}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {p.description}
+                    </p>
                   ) : null}
                 </div>
                 <Badge variant={p.is_active ? "success" : "secondary"}>

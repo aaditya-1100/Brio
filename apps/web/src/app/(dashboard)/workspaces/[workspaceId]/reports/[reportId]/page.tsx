@@ -105,7 +105,9 @@ export default function ReportDetailPage() {
       );
       setReport(updated);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to update status");
+      setError(
+        err instanceof ApiError ? err.message : "Failed to update status"
+      );
     }
   }
 
@@ -142,7 +144,9 @@ export default function ReportDetailPage() {
       const updated = await api.generateAIReport(workspaceId, report.id);
       setReport(updated);
       syncForm(updated);
-      setNotice("AI draft generated. Please review and approve before exporting.");
+      setNotice(
+        "AI draft generated. Please review and approve before exporting."
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "AI generation failed");
     } finally {
@@ -175,7 +179,9 @@ export default function ReportDetailPage() {
         setTimeout(() => setCopied(false), 2000);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to create share link");
+      setError(
+        err instanceof ApiError ? err.message : "Failed to create share link"
+      );
     }
   }
 
@@ -211,7 +217,9 @@ export default function ReportDetailPage() {
       setComments((prev) => [...prev, created]);
       setCommentText("");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to post comment");
+      setError(
+        err instanceof ApiError ? err.message : "Failed to post comment"
+      );
     }
   }
 
@@ -221,27 +229,33 @@ export default function ReportDetailPage() {
       await api.deleteComment(workspaceId, report.id, commentId);
       setComments((prev) => prev.filter((c) => c.id !== commentId));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to delete comment");
+      setError(
+        err instanceof ApiError ? err.message : "Failed to delete comment"
+      );
     }
   }
 
   if (loading) return <LoadingSkeleton rows={5} />;
   if (!report) {
     return error ? (
-      <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+      <div
+        role="alert"
+        className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+      >
         {error}
       </div>
     ) : (
-      <div className="text-sm text-zinc-400">Report not found.</div>
+      <div className="text-[13px] text-muted-foreground">Report not found.</div>
     );
   }
 
   const missingInfo =
-    (report.ai_generated_content?.missing_information as string[] | undefined) ||
-    [];
+    (report.ai_generated_content?.missing_information as
+      | string[]
+      | undefined) || [];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-5">
       <PageHeader
         title={report.title}
         description={report.page_url || "Captured bug report"}
@@ -251,7 +265,7 @@ export default function ReportDetailPage() {
               value={report.status}
               onValueChange={(v) => handleStatusChange(v as ReportStatus)}
             >
-              <SelectTrigger className="w-36">
+              <SelectTrigger className="w-36" aria-label="Report status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -264,16 +278,16 @@ export default function ReportDetailPage() {
             </Select>
             <Button variant="outline" size="sm" onClick={handleShare}>
               {copied ? (
-                <Check className="h-4 w-4 text-emerald-400" />
+                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
               ) : (
-                <Share2 className="h-4 w-4" />
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               {copied ? "Copied link" : "Share link"}
             </Button>
             <Button size="sm" onClick={handleGenerateAI} disabled={aiLoading}>
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               {aiLoading
-                ? "Generating..."
+                ? "Generating…"
                 : report.ai_generated_content
                   ? "Regenerate AI"
                   : "Generate AI Report"}
@@ -283,22 +297,28 @@ export default function ReportDetailPage() {
       />
 
       {error ? (
-        <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+        <div
+          role="alert"
+          className="rounded-md border border-red-500/25 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+        >
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+        <div
+          role="status"
+          className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400"
+        >
           {notice}
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-8">
           {report.attachments.length > 0 ? (
-            <Card>
+            <Card className="surface-elevated">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm">Screenshot Evidence</CardTitle>
+                <CardTitle>Screenshot Evidence</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {report.attachments.map((att) => {
@@ -312,13 +332,13 @@ export default function ReportDetailPage() {
                       href={src}
                       target="_blank"
                       rel="noreferrer"
-                      className="block overflow-hidden rounded-md border border-zinc-800"
+                      className="block overflow-hidden rounded-md border border-border bg-background transition-colors hover:border-white/[0.16]"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={src}
                         alt={att.file_name}
-                        className="max-h-[420px] w-full bg-zinc-950 object-contain"
+                        className="max-h-[440px] w-full bg-background object-contain"
                       />
                     </a>
                   );
@@ -327,11 +347,11 @@ export default function ReportDetailPage() {
             </Card>
           ) : null}
 
-          <Card>
+          <Card className="surface-elevated">
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <CardTitle className="text-base">Report Details</CardTitle>
+                  <CardTitle>Report Details</CardTitle>
                   <CardDescription>
                     All fields are editable. AI drafts require human review.
                   </CardDescription>
@@ -344,35 +364,39 @@ export default function ReportDetailPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSaveReport} className="space-y-4">
+              <form onSubmit={handleSaveReport} className="space-y-3.5">
                 <div className="space-y-1.5">
-                  <Label>Title</Label>
+                  <Label htmlFor="report-title">Title</Label>
                   <Input
+                    id="report-title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Description</Label>
+                  <Label htmlFor="report-description">Description</Label>
                   <Textarea
+                    id="report-description"
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                   />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label>Observed Behavior</Label>
+                    <Label htmlFor="report-observed">Observed Behavior</Label>
                     <Textarea
+                      id="report-observed"
                       rows={3}
                       value={observed}
                       onChange={(e) => setObserved(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Expected Behavior</Label>
+                    <Label htmlFor="report-expected">Expected Behavior</Label>
                     <Textarea
+                      id="report-expected"
                       rows={3}
                       value={expected}
                       onChange={(e) => setExpected(e.target.value)}
@@ -380,19 +404,20 @@ export default function ReportDetailPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Reproduction Steps</Label>
+                  <Label htmlFor="report-steps">Reproduction Steps</Label>
                   <Textarea
+                    id="report-steps"
                     rows={4}
                     value={steps}
                     onChange={(e) => setSteps(e.target.value)}
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <Select
                     value={severity}
                     onValueChange={(v) => setSeverity(v as ReportSeverity)}
                   >
-                    <SelectTrigger className="w-40">
+                    <SelectTrigger className="w-40" aria-label="Severity">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -415,15 +440,15 @@ export default function ReportDetailPage() {
                       </Button>
                     ) : null}
                     <Button type="submit" size="sm" disabled={saving}>
-                      {saving ? "Saving..." : "Save Changes"}
+                      {saving ? "Saving…" : "Save Changes"}
                     </Button>
                   </div>
                 </div>
               </form>
 
               {missingInfo.length > 0 ? (
-                <div className="mt-4 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
-                  <div className="font-semibold">Missing Information</div>
+                <div className="mt-4 rounded-md border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-300">
+                  <div className="font-medium">Missing Information</div>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4">
                     {missingInfo.map((m, i) => (
                       <li key={i}>{m}</li>
@@ -434,17 +459,18 @@ export default function ReportDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="surface-elevated">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <MessageSquare className="h-4 w-4" />
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Comments ({comments.length})
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3.5">
               <form onSubmit={handleAddComment} className="flex gap-2">
                 <Input
-                  placeholder="Add a comment..."
+                  aria-label="Add a comment"
+                  placeholder="Add a comment…"
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                 />
@@ -456,24 +482,30 @@ export default function ReportDetailPage() {
                 {comments.map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-start justify-between rounded-md border border-zinc-800 bg-zinc-950 p-3 text-sm"
+                    className="flex items-start justify-between gap-2 rounded-md border border-border bg-background/60 p-3"
                   >
-                    <div>
-                      <div className="text-xs font-medium text-zinc-300">
-                        {c.author_name || c.author_email} ·{" "}
-                        <span className="text-zinc-500">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="font-medium text-foreground">
+                          {c.author_name || c.author_email}
+                        </span>
+                        <span className="text-white/20">·</span>
+                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                           {new Date(c.created_at).toLocaleString()}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-200">{c.content}</p>
+                      <p className="mt-1 text-[13px] text-foreground/90">
+                        {c.content}
+                      </p>
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-zinc-500 hover:text-red-400"
+                      aria-label="Delete comment"
+                      className="h-7 w-7 shrink-0 text-muted-foreground hover:text-red-400"
                       onClick={() => handleDeleteComment(c.id)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   </div>
                 ))}
@@ -482,11 +514,43 @@ export default function ReportDetailPage() {
           </Card>
         </div>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Github className="h-4 w-4" />
+        <div className="space-y-5 lg:col-span-4">
+          <Card className="surface-elevated">
+            <CardHeader className="pb-3">
+              <CardTitle>Metadata</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Report ID</span>
+                <span className="font-mono text-[11px] tabular-nums text-foreground">
+                  {report.id.slice(0, 8).toUpperCase()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Status</span>
+                <Badge variant="outline" className="capitalize">
+                  {report.status.replace("_", " ")}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Severity</span>
+                <Badge variant="secondary" className="capitalize">
+                  {report.severity}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Created</span>
+                <span className="font-mono text-[11px] tabular-nums text-foreground">
+                  {new Date(report.created_at).toLocaleDateString()}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="surface-elevated">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2">
+                <Github className="h-4 w-4" aria-hidden="true" />
                 GitHub Export
               </CardTitle>
             </CardHeader>
@@ -496,19 +560,19 @@ export default function ReportDetailPage() {
                   href={report.github_issue_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-white underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-foreground underline-offset-4 hover:underline"
                 >
                   Issue #{report.github_issue_number}
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               ) : repos.length === 0 ? (
-                <p className="text-zinc-400">
+                <p className="text-muted-foreground">
                   Connect GitHub in Workspace Settings to export issues.
                 </p>
               ) : (
                 <>
                   <Select value={selectedRepo} onValueChange={setSelectedRepo}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Select GitHub repository">
                       <SelectValue placeholder="Select repository" />
                     </SelectTrigger>
                     <SelectContent>
@@ -524,11 +588,12 @@ export default function ReportDetailPage() {
                     className="w-full"
                     disabled={
                       exporting ||
-                      (Boolean(report.ai_generated_content) && !report.ai_reviewed)
+                      (Boolean(report.ai_generated_content) &&
+                        !report.ai_reviewed)
                     }
                     onClick={handleExportGitHub}
                   >
-                    {exporting ? "Exporting..." : "Create GitHub Issue"}
+                    {exporting ? "Exporting…" : "Create GitHub Issue"}
                   </Button>
                   {report.ai_generated_content && !report.ai_reviewed ? (
                     <p className="text-[11px] text-amber-400">
@@ -540,34 +605,38 @@ export default function ReportDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Technical Context</CardTitle>
+          <Card className="surface-elevated">
+            <CardHeader className="pb-3">
+              <CardTitle>Technical Context</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-xs text-zinc-400">
+            <CardContent className="space-y-2.5 text-xs">
               <div>
-                <span className="text-zinc-500">URL: </span>
-                <span className="break-all text-zinc-200">
+                <div className="text-[11px] text-muted-foreground">URL</div>
+                <div className="mt-0.5 break-all font-mono text-[11px] text-foreground">
                   {report.page_url || "N/A"}
-                </span>
+                </div>
               </div>
               <div>
-                <span className="text-zinc-500">Viewport: </span>
-                <span className="text-zinc-200">
+                <div className="text-[11px] text-muted-foreground">
+                  Viewport
+                </div>
+                <div className="mt-0.5 font-mono text-[11px] tabular-nums text-foreground">
                   {JSON.stringify(report.viewport_info)}
-                </span>
+                </div>
               </div>
               <div>
-                <span className="text-zinc-500">Browser: </span>
-                <span className="break-all text-zinc-200">
+                <div className="text-[11px] text-muted-foreground">Browser</div>
+                <div className="mt-0.5 break-all font-mono text-[11px] text-foreground">
                   {String(report.browser_info?.userAgent || "N/A")}
-                </span>
+                </div>
               </div>
               <div>
-                <span className="text-zinc-500">Console Errors: </span>
-                <span className="text-zinc-200">
+                <div className="text-[11px] text-muted-foreground">
+                  Console Errors
+                </div>
+                <div className="mt-0.5 font-mono text-[11px] tabular-nums text-foreground">
                   {report.console_errors?.length || 0}
-                </span>
+                </div>
               </div>
             </CardContent>
           </Card>
