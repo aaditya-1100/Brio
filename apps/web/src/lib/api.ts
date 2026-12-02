@@ -45,7 +45,10 @@ export class BugSnapAPI {
   private baseUrl: string;
   private token?: string;
 
-  constructor(baseUrl = API_BASE_URL, token?: string) {
+  constructor(
+    baseUrl = typeof window !== "undefined" ? "" : API_BASE_URL,
+    token?: string
+  ) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.token = token;
   }
