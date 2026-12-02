@@ -656,7 +656,7 @@ export default function App() {
                 <span className="truncate">{userEmail}</span>
               </span>
               <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                activeTab
+                on-demand
               </span>
             </div>
           </div>

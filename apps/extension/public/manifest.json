@@ -3,7 +3,16 @@
   "name": "BugSnap",
   "version": "0.1.0",
   "description": "Capture, annotate, redact, and report website bugs to GitHub in under two minutes.",
-  "permissions": ["activeTab", "sidePanel", "storage", "scripting"],
+  "permissions": [
+    "activeTab",
+    "sidePanel",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "side_panel": {
     "default_path": "sidepanel.html"
   },
