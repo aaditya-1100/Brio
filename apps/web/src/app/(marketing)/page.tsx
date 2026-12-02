@@ -112,7 +112,7 @@ export default function LandingPage() {
 
         {/* Product Preview Frame */}
         <section aria-label="BugSnap product preview" className="mt-14 sm:mt-16">
-          <div className="surface-elevated overflow-hidden rounded-xl border border-border">
+          <div className="surface-elevated overflow-hidden rounded-xl border border-border transition-colors duration-300 hover:border-white/[0.16]">
             {/* Window Chrome */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/80 px-4 py-2.5">
               <div className="flex items-center gap-1.5" aria-hidden="true">
@@ -174,7 +174,7 @@ export default function LandingPage() {
 
                   <div className="mt-4 space-y-3">
                     {/* Redacted PII Row */}
-                    <div className="flex items-center justify-between rounded-md border border-border bg-background/70 px-3 py-2">
+                    <div className="flex items-center justify-between rounded-md border border-border bg-background/70 px-3 py-2 transition-colors duration-150 hover:border-white/[0.15] hover:bg-white/[0.02]">
                       <span className="text-[11px] text-muted-foreground">
                         Customer
                       </span>
@@ -190,7 +190,7 @@ export default function LandingPage() {
                     </div>
 
                     {/* Redacted Payment Row */}
-                    <div className="flex items-center justify-between rounded-md border border-border bg-background/70 px-3 py-2">
+                    <div className="flex items-center justify-between rounded-md border border-border bg-background/70 px-3 py-2 transition-colors duration-150 hover:border-white/[0.15] hover:bg-white/[0.02]">
                       <span className="text-[11px] text-muted-foreground">
                         Token
                       </span>
@@ -202,7 +202,7 @@ export default function LandingPage() {
 
                     {/* Annotated Faulty Control */}
                     <div className="relative pt-1">
-                      <div className="inline-flex items-center gap-2 rounded-md border border-[#5E6AD2] bg-[#5E6AD2]/15 px-3 py-1.5 text-xs font-medium text-foreground shadow-[0_0_0_3px_rgba(94,106,210,0.12)]">
+                      <div className="inline-flex items-center gap-2 rounded-md border border-[#5E6AD2] bg-[#5E6AD2]/15 px-3 py-1.5 text-xs font-medium text-foreground shadow-[0_0_0_3px_rgba(94,106,210,0.12)] transition-all duration-150 hover:border-white/[0.25] hover:bg-[#5E6AD2]/25">
                         <span>Complete Checkout</span>
                         <span className="rounded bg-[#5E6AD2] px-1.5 py-0.5 font-mono text-[10px] text-white">
                           unresponsive
@@ -213,7 +213,7 @@ export default function LandingPage() {
                 </div>
 
                 {/* Console Error Strip */}
-                <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 font-mono text-[11px] text-muted-foreground transition-colors duration-150 hover:border-white/[0.15] hover:bg-white/[0.02]">
                   <Terminal
                     className="h-3.5 w-3.5 shrink-0 text-amber-400"
                     aria-hidden="true"
@@ -270,13 +270,13 @@ export default function LandingPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] tabular-nums">
-                      <div className="rounded-md border border-border bg-background/60 px-2.5 py-1.5">
+                      <div className="rounded-md border border-border bg-background/60 px-2.5 py-1.5 transition-colors duration-150 hover:border-white/[0.15] hover:bg-white/[0.02]">
                         <div className="text-[10px] text-muted-foreground">
                           Severity
                         </div>
                         <div className="mt-0.5 text-amber-400">High</div>
                       </div>
-                      <div className="rounded-md border border-border bg-background/60 px-2.5 py-1.5">
+                      <div className="rounded-md border border-border bg-background/60 px-2.5 py-1.5 transition-colors duration-150 hover:border-white/[0.15] hover:bg-white/[0.02]">
                         <div className="text-[10px] text-muted-foreground">
                           Share link
                         </div>
@@ -286,7 +286,7 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between rounded-md border border-border bg-secondary/80 px-3 py-2 text-xs sheen-top">
+                <div className="mt-5 flex items-center justify-between rounded-md border border-border bg-secondary/80 px-3 py-2 text-xs sheen-top transition-colors duration-150 hover:border-white/[0.15] hover:bg-white/[0.04]">
                   <div className="flex items-center gap-2 text-foreground">
                     <Github className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="font-medium">Issue #42 created</span>
@@ -320,14 +320,18 @@ export default function LandingPage() {
               return (
                 <div
                   key={item.step}
-                  className="group surface-elevated flex flex-col justify-between rounded-xl border border-border p-5 transition-colors hover:border-white/[0.16]"
+                  className="group relative overflow-hidden surface-elevated flex flex-col justify-between rounded-xl border border-border p-5 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/[0.16] hover:bg-[#13151A] hover:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.65)]"
                 >
-                  <div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,rgba(94,106,210,0.12),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  />
+                  <div className="relative">
                     <div className="mb-4 flex items-center justify-between">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-secondary text-foreground sheen-top">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-secondary text-foreground sheen-top transition-colors duration-200 group-hover:border-[#5E6AD2]/40 group-hover:bg-[#5E6AD2]/10 group-hover:text-white">
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </div>
-                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground transition-colors duration-200 group-hover:text-foreground">
                         {item.step}
                       </span>
                     </div>
@@ -338,7 +342,7 @@ export default function LandingPage() {
                       {item.description}
                     </p>
                   </div>
-                  <div className="mt-5 border-t border-border pt-3 font-mono text-[11px] text-muted-foreground">
+                  <div className="relative mt-5 border-t border-border pt-3 font-mono text-[11px] text-muted-foreground transition-colors duration-200 group-hover:text-foreground/80">
                     {item.meta}
                   </div>
                 </div>
@@ -349,15 +353,18 @@ export default function LandingPage() {
 
         {/* Privacy-First Callout Strip */}
         <section id="security" className="mt-16 sm:mt-20">
-          <div className="surface-elevated overflow-hidden rounded-xl border border-border">
+          <div className="surface-elevated overflow-hidden rounded-xl border border-border transition-colors duration-300 hover:border-white/[0.16]">
             <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
               {PRIVACY_PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
-                  <div key={pillar.title} className="p-5">
+                  <div
+                    key={pillar.title}
+                    className="group p-5 transition-colors duration-200 hover:bg-white/[0.025]"
+                  >
                     <div className="mb-2.5 flex items-center gap-2">
                       <Icon
-                        className="h-4 w-4 text-[#5E6AD2]"
+                        className="h-4 w-4 text-[#5E6AD2] transition-colors duration-200 group-hover:text-[#F7F8F8]"
                         aria-hidden="true"
                       />
                       <h3 className="text-[13px] font-medium text-foreground">
