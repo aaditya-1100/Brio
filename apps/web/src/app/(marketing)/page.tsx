@@ -7,6 +7,7 @@ import {
   Link2,
   Lock,
   MousePointerClick,
+  ScanText,
   ShieldCheck,
   Sparkles,
   Terminal,
@@ -25,7 +26,7 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "02",
-    icon: Sparkles,
+    icon: ScanText,
     title: "AI Report",
     description:
       "Turn raw screenshots and optional console errors into an editable, structured bug report that separates observed facts from reproduction hypotheses.",
