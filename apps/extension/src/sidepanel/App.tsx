@@ -240,13 +240,19 @@ export default function App() {
 
   async function handleWorkspaceChange(newWsId: string) {
     setWorkspaceId(newWsId);
-    await setSelectionPrefs({ workspaceId: newWsId });
+    setProjects([]);
+    setProjectId("");
+    await setSelectionPrefs({ workspaceId: newWsId, projectId: "" });
     if (!token || !newWsId) return;
-    const projList = await fetchProjects(apiUrl, token, newWsId);
-    setProjects(projList);
-    const firstProj = projList[0]?.id || "";
-    setProjectId(firstProj);
-    await setSelectionPrefs({ projectId: firstProj });
+    try {
+      const projList = await fetchProjects(apiUrl, token, newWsId);
+      setProjects(projList);
+      const firstProj = projList[0]?.id || "";
+      setProjectId(firstProj);
+      await setSelectionPrefs({ projectId: firstProj });
+    } catch {
+      setSubmitError("Failed to load projects for selected workspace.");
+    }
   }
 
   async function handleCapture(mode: "full" | "region" = "full") {
