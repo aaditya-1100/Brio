@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ExtensionDownloadModal } from "@/components/marketing/extension-download-modal";
 
 const WORKFLOW_STEPS = [
   {
@@ -95,7 +96,11 @@ export default function LandingPage() {
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
+            <ExtensionDownloadModal className="w-full sm:w-auto" />
           </div>
+          <p className="mt-3 font-mono text-[11px] text-muted-foreground">
+            Chrome · Brave · Arc · Edge
+          </p>
         </section>
 
         {/* Product Preview Frame */}

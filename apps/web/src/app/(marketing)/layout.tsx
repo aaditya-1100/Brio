@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 
 import { Button } from "@/components/ui/button";
+import { ExtensionDownloadModal } from "@/components/marketing/extension-download-modal";
 
 export default function MarketingLayout({
   children,
@@ -44,6 +45,12 @@ export default function MarketingLayout({
               GitHub
             </Link>
             <div className="flex items-center gap-2">
+              <ExtensionDownloadModal
+                label="Extension"
+                variant="ghost"
+                size="sm"
+                className="hidden sm:inline-flex"
+              />
               <Button variant="ghost" size="sm" asChild>
                 <Link href="/login">Sign in</Link>
               </Button>

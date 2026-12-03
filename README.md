@@ -1,10 +1,30 @@
-# Bugsnap
+# BugSnap
 
 **From bug spotted to bug understood.**
 
-Bugsnap is a visual bug-reporting tool for people who build and test websites. It helps turn a bug someone notices in the browser into a clear, shareable report with visual evidence—without making them write a long technical explanation.
+[**Live App**](https://bugsnap-flow.vercel.app) · [**Download Extension (Latest Release)**](https://github.com/aaditya-1100/Bugsnap/releases/latest)
 
-Capture the issue with the Bugsnap Chrome extension, annotate the screenshot, add context, and let AI help organize the information into a structured report. Keep reports in your workspace and share them with your team, or send them to GitHub Issues when you choose.
+![BugSnap 30s Demo](docs/demo.gif)
+
+BugSnap is a visual bug-reporting tool for people who build and test websites. Capture a screenshot in the browser, annotate or redact sensitive areas locally, generate a structured AI report, and export directly to GitHub Issues or share a scoped link.
+
+## Install the Extension (60 seconds)
+
+Works on **Chrome · Brave · Arc · Edge**.
+
+1. Download and unzip `bugsnap-extension-store.zip` from the [**latest release**](https://github.com/aaditya-1100/Bugsnap/releases/latest).
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the unzipped folder.
+
+## Permissions Transparency
+
+| Permission | Why it's needed |
+|---|---|
+| `activeTab` | Captures a screenshot of the current tab only when you click capture—never in the background. |
+| `sidePanel` | Opens the BugSnap sidepanel for AI report generation and GitHub Issue export without leaving the page. |
+| `storage` | Saves your local extension session and preferences. |
+| `scripting` | Injects the on-demand region-snip overlay and console error reader only when you trigger a capture. |
+| `<all_urls>` | Allows capturing and annotating bugs on any website or `localhost` app you are testing. |
 
 ## What you can do with Bugsnap
 
