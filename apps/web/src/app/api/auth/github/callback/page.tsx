@@ -23,7 +23,7 @@ function GitHubCallbackInner() {
     api
       .completeGitHubCallback({ code, state })
       .then((res) => {
-        router.replace(`/workspaces/${res.workspace_id}/settings`);
+        router.replace(`/workspaces/${res.workspace_id}/settings?github=connected`);
       })
       .catch((err) => {
         setError(

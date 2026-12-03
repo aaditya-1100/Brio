@@ -556,15 +556,23 @@ export default function ReportDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
               {report.github_issue_url ? (
-                <a
-                  href={report.github_issue_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-foreground underline-offset-4 hover:underline"
-                >
-                  Issue #{report.github_issue_number}
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      Exported to GitHub
+                    </span>
+                    <a
+                      href={report.github_issue_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 py-1 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-white/[0.16] hover:bg-white/[0.06]"
+                    >
+                      <Github className="h-3 w-3" aria-hidden="true" />
+                      <span>GitHub Issue #{report.github_issue_number}</span>
+                      <ExternalLink className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
               ) : repos.length === 0 ? (
                 <p className="text-muted-foreground">
                   Connect GitHub in Workspace Settings to export issues.

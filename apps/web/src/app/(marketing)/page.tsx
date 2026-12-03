@@ -21,24 +21,24 @@ const WORKFLOW_STEPS = [
     icon: EyeOff,
     title: "Capture & Redact",
     description:
-      "Snip any region or capture the full viewport with our Chrome extension. Draw crisp arrows and pixelate emails, keys, or PII client-side before upload.",
+      "Snip any region or capture the full viewport in Chrome. Draw crisp arrows and pixelate emails, keys, or PII locally before upload.",
     meta: "Canvas pixelation baked locally",
   },
   {
     step: "02",
     icon: ScanText,
-    title: "AI Report",
+    title: "AI Report in Sidepanel",
     description:
-      "Turn raw screenshots and optional console errors into an editable, structured bug report that separates observed facts from reproduction hypotheses.",
+      "Generate a structured, editable bug report from your screenshot and console errors without leaving the tab you're testing.",
     meta: "Structured draft in seconds",
   },
   {
     step: "03",
     icon: Github,
-    title: "Share or Export to GitHub",
+    title: "Create GitHub Issue Directly",
     description:
-      "Send a clean read-only link to teammates or clients, or export the reviewed report straight into your repository as a GitHub Issue.",
-    meta: "One-click issue sync",
+      "Open the GitHub Issue straight from the Chrome extension—no tab switching. Use the web dashboard for history, team triage, and share links.",
+    meta: "Direct extension sync + web triage",
   },
 ];
 
@@ -65,7 +65,7 @@ const PRIVACY_PILLARS = [
 
 export default function LandingPage() {
   return (
-    <div className="relative overflow-hidden">
+    <div className="relative overflow-x-hidden">
       {/* Subtle Linear-style indigo top atmospheric glow */}
       <div
         aria-hidden="true"
@@ -76,10 +76,10 @@ export default function LandingPage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5E6AD2]/40 to-transparent"
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+      <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-20 lg:px-8">
         {/* Hero */}
         <section className="mx-auto max-w-3xl text-center">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground sheen-top">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground sheen-top sm:mb-6">
             <span
               aria-hidden="true"
               className="h-1.5 w-1.5 rounded-full bg-[#5E6AD2]"
@@ -87,18 +87,18 @@ export default function LandingPage() {
             <span>Privacy-first visual bug reporting</span>
           </div>
 
-          <h1 className="text-balance text-4xl font-semibold tracking-[-0.03em] text-foreground sm:text-6xl sm:leading-[1.06]">
+          <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl lg:leading-[1.06]">
             From bug spotted to bug understood.
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-[17px]">
-            Capture a screenshot in Chrome, redact sensitive data locally,
-            generate an AI-structured report, and export a developer-ready
-            GitHub Issue in under two minutes.
+          <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-base lg:text-[17px]">
+            Capture, annotate, generate an AI report, and create the GitHub
+            Issue directly from the Chrome extension without switching tabs—with
+            a web dashboard for history, team triage, and share links.
           </p>
 
-          <div className="mt-8 flex items-center justify-center">
-            <Button size="lg" asChild>
+          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-8 sm:flex-row">
+            <Button size="lg" className="w-full sm:w-auto" asChild>
               <Link href="/signup">
                 Start free
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -108,7 +108,7 @@ export default function LandingPage() {
         </section>
 
         {/* Product Preview Frame */}
-        <section aria-label="BugSnap product preview" className="mt-14 sm:mt-16">
+        <section aria-label="BugSnap product preview" className="mt-10 sm:mt-16">
           <div className="surface-elevated overflow-hidden rounded-xl border border-border transition-colors duration-300 hover:border-white/[0.16]">
             {/* Window Chrome */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/80 px-4 py-2.5">
@@ -298,20 +298,19 @@ export default function LandingPage() {
         </section>
 
         {/* 3-Step Workflow Bento */}
-        <section id="workflow" className="mt-20 sm:mt-24">
-          <div className="mb-8 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <section id="workflow" className="mt-14 sm:mt-24">
+          <div className="mb-6 flex flex-col justify-between gap-2 sm:mb-8 sm:flex-row sm:items-end">
             <div>
-              <h2 className="text-balance text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-3xl">
+              <h2 className="text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 Three steps from bug to GitHub Issue
               </h2>
-              <p className="mt-1.5 text-[14px] text-muted-foreground">
-                No background session replay tax. No bloated project-management
-                overhead.
+              <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
+                No background session replay tax. No tab-switching overhead.
               </p>
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {WORKFLOW_STEPS.map((item) => {
               const Icon = item.icon;
               return (
@@ -349,9 +348,9 @@ export default function LandingPage() {
         </section>
 
         {/* Privacy-First Callout Strip */}
-        <section id="security" className="mt-16 sm:mt-20">
+        <section id="security" className="mt-12 sm:mt-20">
           <div className="surface-elevated overflow-hidden rounded-xl border border-border transition-colors duration-300 hover:border-white/[0.16]">
-            <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
               {PRIVACY_PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (

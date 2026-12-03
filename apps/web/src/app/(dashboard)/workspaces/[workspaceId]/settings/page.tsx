@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { Github, Trash2, UserPlus } from "lucide-react";
 
 import { LoadingSkeleton } from "@/components/shared/loading";
@@ -29,6 +29,8 @@ import type { Workspace, WorkspaceMember } from "@/lib/types";
 
 export default function WorkspaceSettingsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
+  const searchParams = useSearchParams();
+  const githubJustConnected = searchParams.get("github") === "connected";
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [ghConnections, setGhConnections] = useState<
@@ -243,23 +245,34 @@ export default function WorkspaceSettingsPage() {
             Connect GitHub to export reviewed bug reports directly as issues.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          {ghConnections.length > 0 ? (
-            <div className="text-[13px] text-muted-foreground">
-              Connected as{" "}
-              <span className="font-mono font-medium text-foreground">
-                @{ghConnections[0].github_username}
-              </span>
+        <CardContent className="space-y-3">
+          {githubJustConnected ? (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-md border border-border bg-secondary/70 px-3 py-2 text-xs text-foreground"
+            >
+              <Github className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>GitHub connected — return to the BugSnap extension and click Refresh.</span>
             </div>
-          ) : (
-            <div className="text-xs text-muted-foreground">
-              No GitHub account connected yet.
-            </div>
-          )}
-          <Button variant="outline" size="sm" onClick={handleConnectGitHub}>
-            <Github className="h-3.5 w-3.5" aria-hidden="true" />
-            {ghConnections.length > 0 ? "Reconnect GitHub" : "Connect GitHub"}
-          </Button>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {ghConnections.length > 0 ? (
+              <div className="text-[13px] text-muted-foreground">
+                Connected as{" "}
+                <span className="font-mono font-medium text-foreground">
+                  @{ghConnections[0].github_username}
+                </span>
+              </div>
+            ) : (
+              <div className="text-xs text-muted-foreground">
+                No GitHub account connected yet.
+              </div>
+            )}
+            <Button variant="outline" size="sm" onClick={handleConnectGitHub}>
+              <Github className="h-3.5 w-3.5" aria-hidden="true" />
+              {ghConnections.length > 0 ? "Reconnect GitHub" : "Connect GitHub"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
