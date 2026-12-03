@@ -1,24 +1,38 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, Send, ShieldCheck, X } from "lucide-react";
+import { ChevronDown, ExternalLink, RefreshCw, Send, ShieldCheck, X } from "lucide-react";
 
 import {
   ExtensionApiError,
+  exportReportToGitHub,
+  fetchGitHubConnections,
+  fetchGitHubRepos,
   fetchProjects,
   fetchWorkspaces,
+  generateAiReport,
+  markAiReportReviewed,
   submitBugReport,
 } from "../lib/api";
 import {
+  clearAllExtensionCache,
+  clearAuthSession,
   clearPendingCapture,
   getAuthSession,
+  getCachedSidepanelData,
   getPendingCapture,
   getSelectionPrefs,
+  setCachedGitHub,
+  setCachedProjects,
+  setCachedWorkspaces,
   setSelectionPrefs,
+  WEB_APP_URL,
 } from "../lib/storage";
 import {
   AnnotationEditor,
   type AnnotationEditorHandle,
 } from "../sidepanel/components/AnnotationEditor";
-import type { CaptureContext, Project, Workspace } from "../types";
+import { ReportOptions } from "../sidepanel/components/ReportOptions";
+import { SuccessCard } from "../sidepanel/components/SuccessCard";
+import type { CaptureContext, GitHubRepo, Project, Workspace } from "../types";
 
 export default function EditorApp() {
   const editorRef = useRef<AnnotationEditorHandle | null>(null);
@@ -37,28 +51,89 @@ export default function EditorApp() {
   const [description, setDescription] = useState("");
   const [severity, setSeverity] = useState("medium");
   const [submitting, setSubmitting] = useState(false);
+  const [submitStep, setSubmitStep] = useState<"saving" | "ai" | "github" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [generateAiReportEnabled, setGenerateAiReportEnabled] = useState(true);
+  const [createGithubIssue, setCreateGithubIssue] = useState(false);
+  const [githubConnected, setGithubConnected] = useState<boolean | null>(null);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [githubError, setGithubError] = useState<string | null>(null);
+  const [githubRepos, setGithubRepos] = useState<GitHubRepo[]>([]);
+  const [selectedRepo, setSelectedRepo] = useState("");
+  const [repoByProject, setRepoByProject] = useState<Record<string, string>>({});
+
   const [createdReportId, setCreatedReportId] = useState<string | null>(null);
+  const [createdReportUrl, setCreatedReportUrl] = useState<string | null>(null);
+  const [aiDone, setAiDone] = useState(false);
+  const [githubDone, setGithubDone] = useState(false);
+  const [githubIssueUrl, setGithubIssueUrl] = useState<string | null>(null);
+  const [githubIssueNumber, setGithubIssueNumber] = useState<number | null>(null);
+  const [completed, setCompleted] = useState(false);
+
+  async function syncGitHub(
+    currentApiUrl: string,
+    currentToken: string,
+    wsId: string,
+    projId: string,
+    repoMap: Record<string, string>
+  ) {
+    if (!wsId) return;
+    setGithubLoading(true);
+    setGithubError(null);
+    try {
+      const conns = await fetchGitHubConnections(currentApiUrl, currentToken, wsId);
+      const connected = conns.length > 0;
+      setGithubConnected(connected);
+      if (connected) {
+        const repos = await fetchGitHubRepos(currentApiUrl, currentToken, wsId);
+        setGithubRepos(repos);
+        await setCachedGitHub(wsId, true, repos);
+        const saved = projId ? repoMap[projId] : undefined;
+        const validSaved = saved && repos.some((r) => r.full_name === saved);
+        setSelectedRepo(validSaved ? saved : repos[0]?.full_name || "");
+      } else {
+        setGithubRepos([]);
+        setSelectedRepo("");
+        await setCachedGitHub(wsId, false, []);
+      }
+    } catch (err) {
+      if (err instanceof ExtensionApiError && (err.status === 401 || err.status === 403)) {
+        await clearAuthSession();
+        await clearAllExtensionCache();
+        setToken(null);
+      }
+      setGithubError(
+        err instanceof Error ? err.message : "Failed to load GitHub status."
+      );
+    } finally {
+      setGithubLoading(false);
+    }
+  }
 
   async function syncWorkspacesAndProjects(
     currentApiUrl: string,
     currentToken: string,
     preferredWsId?: string,
-    preferredProjId?: string
+    preferredProjId?: string,
+    repoMap: Record<string, string> = {}
   ) {
     const wsList = await fetchWorkspaces(currentApiUrl, currentToken);
     setWorkspaces(wsList);
+    await setCachedWorkspaces(wsList);
     const chosenWs =
       wsList.find((w) => w.id === preferredWsId)?.id || wsList[0]?.id || "";
     setWorkspaceId(chosenWs);
     if (chosenWs) {
       const projList = await fetchProjects(currentApiUrl, currentToken, chosenWs);
       setProjects(projList);
+      await setCachedProjects(chosenWs, projList);
       const chosenProj =
         projList.find((p) => p.id === preferredProjId)?.id ||
         projList[0]?.id ||
         "";
       setProjectId(chosenProj);
+      await syncGitHub(currentApiUrl, currentToken, chosenWs, chosenProj, repoMap);
     } else {
       setProjects([]);
       setProjectId("");
@@ -67,15 +142,44 @@ export default function EditorApp() {
 
   useEffect(() => {
     async function init() {
-      const [pending, session, prefs] = await Promise.all([
+      const [pending, session, prefs, cached] = await Promise.all([
         getPendingCapture(),
         getAuthSession(),
         getSelectionPrefs(),
+        getCachedSidepanelData(),
       ]);
 
       setCapture(pending);
       setApiUrl(session.apiUrl);
       setToken(session.token);
+      setGenerateAiReportEnabled(prefs.generateAiReport);
+      setCreateGithubIssue(prefs.createGithubIssue);
+      setRepoByProject(prefs.githubRepoByProject);
+
+      if (cached.workspaces.length > 0) {
+        setWorkspaces(cached.workspaces);
+        const wsId =
+          cached.workspaces.find((w) => w.id === prefs.workspaceId)?.id ||
+          cached.workspaces[0]?.id ||
+          "";
+        if (wsId) {
+          setWorkspaceId(wsId);
+          const cachedProjs = cached.projectsByWs[wsId] ?? [];
+          if (cachedProjs.length > 0) {
+            setProjects(cachedProjs);
+            const pId =
+              cachedProjs.find((p) => p.id === prefs.projectId)?.id ||
+              cachedProjs[0]?.id ||
+              "";
+            setProjectId(pId);
+          }
+          const cachedGh = cached.githubByWs[wsId];
+          if (cachedGh) {
+            setGithubConnected(cachedGh.connected);
+            setGithubRepos(cachedGh.repos);
+          }
+        }
+      }
 
       if (pending) {
         setTitle(
@@ -91,9 +195,15 @@ export default function EditorApp() {
             session.apiUrl,
             session.token,
             prefs.workspaceId ?? undefined,
-            prefs.projectId ?? undefined
+            prefs.projectId ?? undefined,
+            prefs.githubRepoByProject
           );
-        } catch {
+        } catch (err) {
+          if (err instanceof ExtensionApiError && (err.status === 401 || err.status === 403)) {
+            await clearAuthSession();
+            await clearAllExtensionCache();
+            setToken(null);
+          }
           setError(
             "Session expired. Please sign in from the BugSnap side panel."
           );
@@ -113,50 +223,108 @@ export default function EditorApp() {
     try {
       const projList = await fetchProjects(apiUrl, token, newWsId);
       setProjects(projList);
+      await setCachedProjects(newWsId, projList);
       const firstProj = projList[0]?.id || "";
       setProjectId(firstProj);
       await setSelectionPrefs({ projectId: firstProj });
-    } catch {
+      await syncGitHub(apiUrl, token, newWsId, firstProj, repoByProject);
+    } catch (err) {
+      if (err instanceof ExtensionApiError && (err.status === 401 || err.status === 403)) {
+        await clearAuthSession();
+        await clearAllExtensionCache();
+        setToken(null);
+      }
       setError("Failed to load projects for selected workspace.");
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!capture || !token || !workspaceId || !projectId || !editorRef.current) {
-      setError("Missing workspace/project or capture data.");
+  async function runSubmitPipeline() {
+    if (!token || !workspaceId || !projectId) {
+      setError("Missing workspace/project or auth session.");
       return;
     }
 
     setError(null);
     setSubmitting(true);
     try {
-      const blob = await editorRef.current.exportWebPBlob();
-      const created = await submitBugReport({
-        baseUrl: apiUrl,
-        token,
-        workspaceId,
-        projectId,
-        title: title.trim() || "Visual bug report",
-        description: description.trim(),
-        severity,
-        pageUrl: capture.pageUrl,
-        browserInfo: capture.browserInfo,
-        viewportInfo: capture.viewportInfo,
-        consoleErrors: capture.consoleErrors,
-        screenshotBlob: blob,
-      });
-      await clearPendingCapture();
-      setCreatedReportId(created.id);
+      let reportId = createdReportId;
+      let reportUrl = createdReportUrl;
+
+      if (!reportId) {
+        if (!capture || !editorRef.current) {
+          setError("Missing capture data.");
+          setSubmitting(false);
+          return;
+        }
+        setSubmitStep("saving");
+        const blob = await editorRef.current.exportWebPBlob();
+        const created = await submitBugReport({
+          baseUrl: apiUrl,
+          token,
+          workspaceId,
+          projectId,
+          title: title.trim() || "Visual bug report",
+          description: description.trim(),
+          severity,
+          pageUrl: capture.pageUrl,
+          browserInfo: capture.browserInfo,
+          viewportInfo: capture.viewportInfo,
+          consoleErrors: capture.consoleErrors,
+          screenshotBlob: blob,
+        });
+        reportId = created.id;
+        reportUrl = `${WEB_APP_URL}/workspaces/${workspaceId}/reports/${created.id}`;
+        setCreatedReportId(reportId);
+        setCreatedReportUrl(reportUrl);
+        await clearPendingCapture();
+      }
+
+      if (generateAiReportEnabled && !aiDone) {
+        setSubmitStep("ai");
+        await generateAiReport(apiUrl, token, workspaceId, reportId);
+        setAiDone(true);
+      }
+
+      if (createGithubIssue && selectedRepo && !githubDone) {
+        setSubmitStep("github");
+        if (generateAiReportEnabled) {
+          await markAiReportReviewed(apiUrl, token, workspaceId, reportId);
+        }
+        const gh = await exportReportToGitHub(
+          apiUrl,
+          token,
+          workspaceId,
+          reportId,
+          selectedRepo
+        );
+        setGithubIssueUrl(gh.github_issue_url ?? null);
+        setGithubIssueNumber(gh.github_issue_number ?? null);
+        setGithubDone(true);
+      }
+
+      setCompleted(true);
     } catch (err) {
+      if (err instanceof ExtensionApiError && (err.status === 401 || err.status === 403)) {
+        await clearAuthSession();
+        await clearAllExtensionCache();
+        setToken(null);
+      }
       setError(
         err instanceof ExtensionApiError
+          ? err.message
+          : err instanceof Error
           ? err.message
           : "Failed to submit report. Please retry."
       );
     } finally {
       setSubmitting(false);
+      setSubmitStep(null);
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await runSubmitPipeline();
   }
 
   const inputClass =
@@ -187,29 +355,16 @@ export default function EditorApp() {
     );
   }
 
-  if (createdReportId) {
+  if (completed && createdReportUrl) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
-        <div className="surface-elevated w-full max-w-md rounded-lg border border-border p-6 text-center">
-          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-md border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
-            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <h1 className="text-base font-medium text-foreground">
-            Report submitted
-          </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Your annotated &amp; redacted screenshot is saved in BugSnap.
-          </p>
-          <p className="mt-3 rounded-md border border-border bg-background px-3 py-2 font-mono text-xs tabular-nums text-foreground">
-            ID: {createdReportId}
-          </p>
-          <button
-            type="button"
-            onClick={() => window.close()}
-            className="sheen-top mt-5 h-9 w-full rounded-md bg-foreground text-[13px] font-medium text-background transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            Close Editor Tab
-          </button>
+        <div className="w-full max-w-md">
+          <SuccessCard
+            reportUrl={createdReportUrl}
+            githubIssueUrl={githubIssueUrl}
+            githubIssueNumber={githubIssueNumber}
+            onNewCapture={() => window.close()}
+          />
         </div>
       </div>
     );
@@ -267,9 +422,31 @@ export default function EditorApp() {
             {error ? (
               <div
                 role="alert"
-                className="rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive"
+                className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive"
               >
-                {error}
+                <p>{error}</p>
+                {createdReportId && createdReportUrl ? (
+                  <div className="flex items-center gap-2 pt-1">
+                    <a
+                      href={createdReportUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-7 items-center gap-1 rounded border border-border bg-background px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary"
+                    >
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      Open Saved Report
+                    </a>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void runSubmitPipeline()}
+                      className="inline-flex h-7 items-center gap-1 rounded bg-foreground px-2.5 text-[11px] font-medium text-background transition-colors hover:bg-white/90 disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      Retry
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
 
@@ -328,8 +505,13 @@ export default function EditorApp() {
                   <select
                     value={projectId}
                     onChange={(e) => {
-                      setProjectId(e.target.value);
-                      setSelectionPrefs({ projectId: e.target.value });
+                      const nextProj = e.target.value;
+                      setProjectId(nextProj);
+                      void setSelectionPrefs({ projectId: nextProj });
+                      const saved = repoByProject[nextProj];
+                      if (saved && githubRepos.some((r) => r.full_name === saved)) {
+                        setSelectedRepo(saved);
+                      }
                     }}
                     className={selectClass}
                     required
@@ -430,13 +612,57 @@ export default function EditorApp() {
               </div>
             ) : null}
 
+            <ReportOptions
+              generateAiReport={generateAiReportEnabled}
+              onToggleAiReport={(val) => {
+                setGenerateAiReportEnabled(val);
+                void setSelectionPrefs({ generateAiReport: val });
+              }}
+              createGithubIssue={createGithubIssue}
+              onToggleGithubIssue={(val) => {
+                setCreateGithubIssue(val);
+                void setSelectionPrefs({ createGithubIssue: val });
+              }}
+              githubConnected={githubConnected}
+              githubLoading={githubLoading}
+              githubError={githubError}
+              githubRepos={githubRepos}
+              selectedRepo={selectedRepo}
+              onSelectRepo={(repo) => {
+                setSelectedRepo(repo);
+                if (projectId) {
+                  const nextMap = { ...repoByProject, [projectId]: repo };
+                  setRepoByProject(nextMap);
+                  void setSelectionPrefs({ githubRepoByProject: nextMap });
+                }
+              }}
+              onConnectGithub={() => {
+                const url = workspaceId
+                  ? `${WEB_APP_URL}/workspaces/${workspaceId}/settings`
+                  : WEB_APP_URL;
+                window.open(url, "_blank", "noreferrer");
+              }}
+              onRefreshGithub={() => {
+                if (token && workspaceId) {
+                  void syncGitHub(apiUrl, token, workspaceId, projectId, repoByProject);
+                }
+              }}
+              selectClass={selectClass}
+            />
+
             <button
               type="submit"
               disabled={submitting || !projectId}
               className="sheen-top inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-foreground text-[13px] font-medium text-background transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              {submitting ? "Submitting…" : "Send Report"}
+              {submitting
+                ? submitStep === "ai"
+                  ? "Generating AI Report…"
+                  : submitStep === "github"
+                  ? "Creating GitHub Issue…"
+                  : "Saving Report…"
+                : "Send Report"}
             </button>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
