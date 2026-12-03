@@ -139,8 +139,8 @@ async def test_02_auth_jwt_password_reset_and_deleted_account():
         email = f"reset_{uuid.uuid4().hex[:8]}@example.com"
         user = await _register_and_login(client, email)
 
-        r_exist = await client.post("/api/auth/forgot-password", json={"email": email})
-        r_missing = await client.post("/api/auth/forgot-password", json={"email": "nonexistent_999@example.com"})
+        r_exist = await client.post("/api/auth/forgot-password", json={"email": email}, headers={"X-Forwarded-For": "10.99.0.1"})
+        r_missing = await client.post("/api/auth/forgot-password", json={"email": "nonexistent_999@example.com"}, headers={"X-Forwarded-For": "10.99.0.1"})
         assert r_exist.status_code == 200
         assert r_missing.status_code == 200
         assert r_exist.json()["message"] == r_missing.json()["message"]
@@ -149,6 +149,7 @@ async def test_02_auth_jwt_password_reset_and_deleted_account():
         bad_reset = await client.post(
             "/api/auth/reset-password",
             json={"token": "0" * 64, "new_password": "NewStrongPassword123!"},
+            headers={"X-Forwarded-For": "10.99.0.1"},
         )
         assert bad_reset.status_code in (400, 404)
 
@@ -167,6 +168,7 @@ async def test_02_auth_jwt_password_reset_and_deleted_account():
         login_after = await client.post(
             "/api/auth/login",
             json={"email": email, "password": user["password"]},
+            headers={"X-Forwarded-For": "10.99.0.1"},
         )
         assert login_after.status_code in (401, 403, 404)
 

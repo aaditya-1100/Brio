@@ -129,6 +129,7 @@ async def list_reports(
 
     stmt = (
         select(Report)
+        .options(selectinload(Report.attachments))
         .where(*filters)
         .order_by(Report.created_at.desc())
         .offset((page - 1) * page_size)
