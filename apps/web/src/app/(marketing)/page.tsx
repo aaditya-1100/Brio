@@ -9,7 +9,6 @@ import {
   MousePointerClick,
   ScanText,
   ShieldCheck,
-  Sparkles,
   Terminal,
 } from "lucide-react";
 
@@ -227,10 +226,6 @@ export default function LandingPage() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between border-b border-border pb-3">
                     <div className="flex items-center gap-2">
-                      <Sparkles
-                        className="h-3.5 w-3.5 text-[#5E6AD2]"
-                        aria-hidden="true"
-                      />
                       <span className="text-[13px] font-medium text-foreground">
                         AI-Structured Draft
                       </span>

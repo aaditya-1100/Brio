@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Camera,
@@ -37,20 +37,28 @@ import {
   type SelectedRegion,
 } from "../lib/region-selector";
 import {
+  clearAllExtensionCache,
   clearAuthSession,
   DEFAULT_API_URL,
   getAuthSession,
+  getCachedSidepanelData,
   getSelectionPrefs,
   savePendingCapture,
   setAuthSession,
+  setCachedGitHub,
+  setCachedProjects,
+  setCachedWorkspaces,
   setSelectionPrefs,
   WEB_APP_URL,
 } from "../lib/storage";
 import type { CaptureContext, GitHubRepo, Project, Workspace } from "../types";
-import {
-  AnnotationEditor,
-  type AnnotationEditorHandle,
-} from "./components/AnnotationEditor";
+import type { AnnotationEditorHandle } from "./components/AnnotationEditor";
+
+const AnnotationEditor = lazy(() =>
+  import("./components/AnnotationEditor").then((m) => ({
+    default: m.AnnotationEditor,
+  }))
+);
 import { ReportOptions } from "./components/ReportOptions";
 import { SuccessCard } from "./components/SuccessCard";
 
@@ -117,12 +125,14 @@ export default function App() {
   ) {
     const wsList = await fetchWorkspaces(currentApiUrl, currentToken);
     setWorkspaces(wsList);
+    void setCachedWorkspaces(wsList);
     const chosenWs =
       wsList.find((w) => w.id === preferredWsId)?.id || wsList[0]?.id || "";
     setWorkspaceId(chosenWs);
     if (chosenWs) {
       const projList = await fetchProjects(currentApiUrl, currentToken, chosenWs);
       setProjects(projList);
+      void setCachedProjects(chosenWs, projList);
       const chosenProj =
         projList.find((p) => p.id === preferredProjId)?.id ||
         projList[0]?.id ||
@@ -136,9 +146,10 @@ export default function App() {
 
   useEffect(() => {
     async function init() {
-      const [session, prefs] = await Promise.all([
+      const [session, prefs, cached] = await Promise.all([
         getAuthSession(),
         getSelectionPrefs(),
+        getCachedSidepanelData(),
       ]);
       setApiUrl(session.apiUrl);
       setConsoleConsent(prefs.consoleConsent);
@@ -153,6 +164,35 @@ export default function App() {
 
       setToken(session.token);
       setUserEmail(session.email);
+
+      const hasCachedWorkspaces = cached.workspaces.length > 0;
+      if (hasCachedWorkspaces) {
+        setWorkspaces(cached.workspaces);
+        const chosenWs =
+          cached.workspaces.find((w) => w.id === prefs.workspaceId)?.id ||
+          cached.workspaces[0]?.id ||
+          "";
+        setWorkspaceId(chosenWs);
+
+        const cachedProjects = chosenWs ? cached.projectsByWs[chosenWs] || [] : [];
+        setProjects(cachedProjects);
+        const chosenProj =
+          cachedProjects.find((p) => p.id === prefs.projectId)?.id ||
+          cachedProjects[0]?.id ||
+          "";
+        setProjectId(chosenProj);
+
+        const cachedGh = chosenWs ? cached.githubByWs[chosenWs] : undefined;
+        if (cachedGh) {
+          setGithubConnected(cachedGh.connected);
+          setGithubRepos(cachedGh.repos);
+          const savedRepo = chosenProj ? prefs.githubRepoByProject[chosenProj] : "";
+          const match = cachedGh.repos.find((r) => r.full_name === savedRepo);
+          setSelectedRepo(match ? match.full_name : cachedGh.repos[0]?.full_name || "");
+        }
+        setView("capture");
+      }
+
       try {
         await syncWorkspacesAndProjects(
           session.apiUrl,
@@ -160,11 +200,25 @@ export default function App() {
           prefs.workspaceId ?? undefined,
           prefs.projectId ?? undefined
         );
-        setView("capture");
-      } catch {
-        await clearAuthSession();
-        setToken(null);
-        setView("login");
+        if (!hasCachedWorkspaces) {
+          setView("capture");
+        }
+      } catch (err) {
+        const isAuthFailure =
+          err instanceof ExtensionApiError &&
+          (err.status === 401 || err.status === 403);
+        if (!hasCachedWorkspaces || isAuthFailure) {
+          await Promise.all([clearAuthSession(), clearAllExtensionCache()]);
+          setToken(null);
+          setWorkspaces([]);
+          setProjects([]);
+          setWorkspaceId("");
+          setProjectId("");
+          setGithubConnected(null);
+          setGithubRepos([]);
+          setSelectedRepo("");
+          setView("login");
+        }
       }
     }
     init();
@@ -258,9 +312,16 @@ export default function App() {
   }
 
   async function handleLogout() {
-    await clearAuthSession();
+    await Promise.all([clearAuthSession(), clearAllExtensionCache()]);
     setToken(null);
     setUserEmail(null);
+    setWorkspaces([]);
+    setProjects([]);
+    setWorkspaceId("");
+    setProjectId("");
+    setGithubConnected(null);
+    setGithubRepos([]);
+    setSelectedRepo("");
     setCapture(null);
     setView("login");
   }
@@ -274,6 +335,7 @@ export default function App() {
     try {
       const projList = await fetchProjects(apiUrl, token, newWsId);
       setProjects(projList);
+      void setCachedProjects(newWsId, projList);
       const firstProj = projList[0]?.id || "";
       setProjectId(firstProj);
       await setSelectionPrefs({ projectId: firstProj });
@@ -356,11 +418,13 @@ export default function App() {
         setGithubConnected(false);
         setGithubRepos([]);
         setSelectedRepo("");
+        void setCachedGitHub(wsId, false, []);
         return;
       }
       setGithubConnected(true);
       const repos = await fetchGitHubRepos(apiUrl, authToken, wsId);
       setGithubRepos(repos);
+      void setCachedGitHub(wsId, true, repos);
       const savedRepo = projectId ? githubRepoByProject[projectId] : "";
       const match = repos.find((r) => r.full_name === savedRepo);
       setSelectedRepo(match ? match.full_name : repos[0]?.full_name || "");
@@ -828,7 +892,15 @@ export default function App() {
               </div>
             ) : null}
 
-            <AnnotationEditor ref={editorRef} imageDataUrl={capture.dataUrl} />
+            <Suspense
+              fallback={
+                <div className="flex h-[240px] items-center justify-center rounded-md border border-border bg-card text-xs text-muted-foreground">
+                  Loading annotation editor…
+                </div>
+              }
+            >
+              <AnnotationEditor ref={editorRef} imageDataUrl={capture.dataUrl} />
+            </Suspense>
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">

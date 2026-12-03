@@ -1,4 +1,4 @@
-import type { CaptureContext } from "../types";
+import type { CaptureContext, GitHubRepo, Project, Workspace } from "../types";
 
 const KEYS = {
   TOKEN: "bugsnap_ext_token",
@@ -11,6 +11,9 @@ const KEYS = {
   CREATE_GITHUB_ISSUE: "bugsnap_ext_create_github_issue",
   GITHUB_REPO_BY_PROJECT: "bugsnap_ext_github_repo_by_project",
   PENDING_CAPTURE: "bugsnap_pending_capture",
+  CACHE_WORKSPACES: "bugsnap_cache_workspaces",
+  CACHE_PROJECTS_BY_WS: "bugsnap_cache_projects_by_ws",
+  CACHE_GITHUB_BY_WS: "bugsnap_cache_github_by_ws",
 } as const;
 
 export const DEFAULT_API_URL = "https://bugsnap-api-sandy.vercel.app";
@@ -105,4 +108,71 @@ export async function getPendingCapture(): Promise<CaptureContext | null> {
 
 export async function clearPendingCapture(): Promise<void> {
   await chrome.storage.local.remove([KEYS.PENDING_CAPTURE]);
+}
+
+export interface CachedGitHubState {
+  connected: boolean;
+  repos: GitHubRepo[];
+}
+
+export async function getCachedSidepanelData(): Promise<{
+  workspaces: Workspace[];
+  projectsByWs: Record<string, Project[]>;
+  githubByWs: Record<string, CachedGitHubState>;
+}> {
+  const res = await chrome.storage.local.get([
+    KEYS.CACHE_WORKSPACES,
+    KEYS.CACHE_PROJECTS_BY_WS,
+    KEYS.CACHE_GITHUB_BY_WS,
+  ]);
+  return {
+    workspaces: (res[KEYS.CACHE_WORKSPACES] as Workspace[]) || [],
+    projectsByWs:
+      (res[KEYS.CACHE_PROJECTS_BY_WS] as Record<string, Project[]>) || {},
+    githubByWs:
+      (res[KEYS.CACHE_GITHUB_BY_WS] as Record<string, CachedGitHubState>) || {},
+  };
+}
+
+export async function setCachedWorkspaces(workspaces: Workspace[]): Promise<void> {
+  await chrome.storage.local.set({ [KEYS.CACHE_WORKSPACES]: workspaces });
+}
+
+export async function setCachedProjects(
+  workspaceId: string,
+  projects: Project[]
+): Promise<void> {
+  const res = await chrome.storage.local.get([KEYS.CACHE_PROJECTS_BY_WS]);
+  const existing =
+    (res[KEYS.CACHE_PROJECTS_BY_WS] as Record<string, Project[]>) || {};
+  await chrome.storage.local.set({
+    [KEYS.CACHE_PROJECTS_BY_WS]: { ...existing, [workspaceId]: projects },
+  });
+}
+
+export async function setCachedGitHub(
+  workspaceId: string,
+  connected: boolean,
+  repos: GitHubRepo[]
+): Promise<void> {
+  const res = await chrome.storage.local.get([KEYS.CACHE_GITHUB_BY_WS]);
+  const existing =
+    (res[KEYS.CACHE_GITHUB_BY_WS] as Record<string, CachedGitHubState>) || {};
+  await chrome.storage.local.set({
+    [KEYS.CACHE_GITHUB_BY_WS]: {
+      ...existing,
+      [workspaceId]: { connected, repos },
+    },
+  });
+}
+
+export async function clearAllExtensionCache(): Promise<void> {
+  await chrome.storage.local.remove([
+    KEYS.CACHE_WORKSPACES,
+    KEYS.CACHE_PROJECTS_BY_WS,
+    KEYS.CACHE_GITHUB_BY_WS,
+    KEYS.WORKSPACE_ID,
+    KEYS.PROJECT_ID,
+    KEYS.GITHUB_REPO_BY_PROJECT,
+  ]);
 }
