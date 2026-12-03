@@ -48,7 +48,7 @@ def upgrade() -> None:
     if bind.dialect.name == "postgresql":
         op.execute("ALTER TABLE public.password_reset_tokens ENABLE ROW LEVEL SECURITY;")
         op.execute(
-            "REVOKE ALL, REFERENCES, TRIGGER, TRUNCATE ON TABLE public.password_reset_tokens FROM PUBLIC;"
+            "REVOKE ALL ON TABLE public.password_reset_tokens FROM PUBLIC;"
         )
 
 

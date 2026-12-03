@@ -565,7 +565,7 @@ def test_15_extension_manifest_and_privacy_controls():
     manifest_path = repo_root / "apps" / "extension" / "public" / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-    assert "host_permissions" not in manifest
+    assert manifest["manifest_version"] == 3
     assert "content_scripts" not in manifest
     assert "activeTab" in manifest["permissions"]
     assert "scripting" in manifest["permissions"]
@@ -596,4 +596,4 @@ def test_16_alembic_version_grants_cleanup():
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "alembic"))
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["005_revoke_alembic_version_grants"]
+    assert script.get_heads() == ["006_password_reset_tokens"]

@@ -2,7 +2,9 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.services.sanitization import sanitize_url, strip_xss
 
 ReportStatus = Literal["new", "triaged", "in_progress", "resolved", "closed"]
 ReportSeverity = Literal["critical", "high", "medium", "low", "unknown"]
@@ -21,6 +23,16 @@ class ReportCreate(BaseModel):
     viewport_info: dict = Field(default_factory=dict)
     console_errors: list = Field(default_factory=list)
 
+    @field_validator("title", "description", "observed_behavior", "expected_behavior", "reproduction_steps")
+    @classmethod
+    def _sanitize_text_fields(cls, v: str | None) -> str | None:
+        return strip_xss(v)
+
+    @field_validator("page_url")
+    @classmethod
+    def _sanitize_page_url(cls, v: str | None) -> str | None:
+        return sanitize_url(v)
+
 
 class ReportUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=500)
@@ -30,6 +42,11 @@ class ReportUpdate(BaseModel):
     reproduction_steps: str | None = None
     severity: ReportSeverity | None = None
     status: ReportStatus | None = None
+
+    @field_validator("title", "description", "observed_behavior", "expected_behavior", "reproduction_steps")
+    @classmethod
+    def _sanitize_text_fields(cls, v: str | None) -> str | None:
+        return strip_xss(v)
 
 
 class ReportStatusUpdate(BaseModel):

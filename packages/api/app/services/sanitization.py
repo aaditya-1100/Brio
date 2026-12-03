@@ -46,12 +46,28 @@ _SECRET_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+_SCRIPT_TAG_RE = re.compile(r"<\s*/?\s*script\b[^>]*>", re.IGNORECASE)
+_EVENT_HANDLER_RE = re.compile(r"\bon\w+\s*=", re.IGNORECASE)
+
+
+def strip_xss(value: str | None) -> str | None:
+    """Strip <script> tags and inline event handlers from user-supplied text."""
+    if not value:
+        return value
+    cleaned = _SCRIPT_TAG_RE.sub("", value)
+    cleaned = _EVENT_HANDLER_RE.sub("", cleaned)
+    return cleaned
+
+
 def sanitize_url(url: str | None) -> str | None:
     if not url:
         return url
     try:
         parts = urlsplit(url.strip())
     except ValueError:
+        return None
+
+    if parts.scheme and parts.scheme.lower() in {"javascript", "data", "vbscript"}:
         return None
 
     if not parts.scheme and not parts.netloc:
