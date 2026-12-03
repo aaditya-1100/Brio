@@ -59,9 +59,7 @@ export default function AccountSettingsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user?.full_name) {
-      setFullName(user.full_name);
-    }
+    setFullName(user?.full_name ?? "");
     if (typeof user?.marketing_opt_in === "boolean") {
       setMarketingOptIn(user.marketing_opt_in);
     }

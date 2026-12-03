@@ -1,5 +1,5 @@
 from dotenv import load_dotenv
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 load_dotenv(override=True)
@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:3000/api/auth/github/callback"
+
+    @field_validator("GITHUB_REDIRECT_URI", mode="before")
+    @classmethod
+    def normalize_github_redirect_uri(cls, v: str) -> str:
+        return v.strip().rstrip("/") if isinstance(v, str) else v
 
     model_config = SettingsConfigDict(
         env_file=".env",
