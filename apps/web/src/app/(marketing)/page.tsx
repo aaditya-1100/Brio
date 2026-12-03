@@ -78,14 +78,6 @@ export default function LandingPage() {
       <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-20 lg:px-8">
         {/* Hero */}
         <section className="mx-auto max-w-3xl text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground sheen-top sm:mb-6">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-[#5E6AD2]"
-            />
-            <span>Privacy-first visual bug reporting</span>
-          </div>
-
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl lg:leading-[1.06]">
             From bug spotted to bug understood.
           </h1>
