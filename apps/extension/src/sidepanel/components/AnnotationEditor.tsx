@@ -222,9 +222,24 @@ export const AnnotationEditor = forwardRef<
       startY = pointer.y;
 
       if (currentTool === "text") {
-        const text = new fabric.IText("Note", {
-          left: startX,
-          top: startY,
+        const edgePad = 12;
+        const canvasWidth = canvas.getWidth();
+        const canvasHeight = canvas.getHeight();
+        const minBoxWidth = Math.min(140, Math.max(60, canvasWidth - edgePad * 2));
+        const clampedLeft = Math.max(
+          edgePad,
+          Math.min(startX, Math.max(edgePad, canvasWidth - minBoxWidth - edgePad))
+        );
+        const clampedTop = Math.max(
+          edgePad,
+          Math.min(startY, Math.max(edgePad, canvasHeight - 36 - edgePad))
+        );
+        const availableWidth = Math.max(minBoxWidth, canvasWidth - clampedLeft - edgePad);
+        const text = new fabric.Textbox("Note", {
+          left: clampedLeft,
+          top: clampedTop,
+          width: Math.min(260, availableWidth),
+          splitByGrapheme: true,
           fontSize: 15,
           fontFamily: "system-ui, -apple-system, sans-serif",
           fill: currentColor === "#000000" ? "#ffffff" : currentColor,

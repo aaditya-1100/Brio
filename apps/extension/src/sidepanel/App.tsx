@@ -85,6 +85,31 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [createdReportId, setCreatedReportId] = useState<string | null>(null);
 
+  async function syncWorkspacesAndProjects(
+    currentApiUrl: string,
+    currentToken: string,
+    preferredWsId?: string,
+    preferredProjId?: string
+  ) {
+    const wsList = await fetchWorkspaces(currentApiUrl, currentToken);
+    setWorkspaces(wsList);
+    const chosenWs =
+      wsList.find((w) => w.id === preferredWsId)?.id || wsList[0]?.id || "";
+    setWorkspaceId(chosenWs);
+    if (chosenWs) {
+      const projList = await fetchProjects(currentApiUrl, currentToken, chosenWs);
+      setProjects(projList);
+      const chosenProj =
+        projList.find((p) => p.id === preferredProjId)?.id ||
+        projList[0]?.id ||
+        "";
+      setProjectId(chosenProj);
+    } else {
+      setProjects([]);
+      setProjectId("");
+    }
+  }
+
   useEffect(() => {
     async function init() {
       const [session, prefs] = await Promise.all([
@@ -102,26 +127,12 @@ export default function App() {
       setToken(session.token);
       setUserEmail(session.email);
       try {
-        const wsList = await fetchWorkspaces(session.apiUrl, session.token);
-        setWorkspaces(wsList);
-        const chosenWs =
-          wsList.find((w) => w.id === prefs.workspaceId)?.id ||
-          wsList[0]?.id ||
-          "";
-        setWorkspaceId(chosenWs);
-        if (chosenWs) {
-          const projList = await fetchProjects(
-            session.apiUrl,
-            session.token,
-            chosenWs
-          );
-          setProjects(projList);
-          const chosenProj =
-            projList.find((p) => p.id === prefs.projectId)?.id ||
-            projList[0]?.id ||
-            "";
-          setProjectId(chosenProj);
-        }
+        await syncWorkspacesAndProjects(
+          session.apiUrl,
+          session.token,
+          prefs.workspaceId ?? undefined,
+          prefs.projectId ?? undefined
+        );
         setView("capture");
       } catch {
         await clearAuthSession();
@@ -131,6 +142,22 @@ export default function App() {
     }
     init();
   }, []);
+
+  useEffect(() => {
+    if (!token || (view !== "capture" && view !== "edit")) return;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "hidden") return;
+      void syncWorkspacesAndProjects(apiUrl, token, workspaceId, projectId).catch(
+        () => {}
+      );
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    return () => {
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [apiUrl, token, view, workspaceId, projectId]);
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -677,9 +704,28 @@ export default function App() {
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-muted-foreground">
-                  Workspace
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-medium text-muted-foreground">
+                    Workspace
+                  </label>
+                  {token ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void syncWorkspacesAndProjects(
+                          apiUrl,
+                          token,
+                          workspaceId,
+                          projectId
+                        ).catch(() => {})
+                      }
+                      className="text-[10px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      title="Refresh workspaces and projects"
+                    >
+                      Refresh
+                    </button>
+                  ) : null}
+                </div>
                 <div className="relative">
                   <select
                     value={workspaceId}

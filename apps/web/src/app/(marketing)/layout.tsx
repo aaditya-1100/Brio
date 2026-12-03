@@ -62,14 +62,7 @@ export default function MarketingLayout({
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2.5">
               <div className="flex items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/logo-icon.png"
-                  alt="BugSnap"
-                  width={20}
-                  height={20}
-                  className="h-5 w-5 rounded bg-white object-contain p-0.5"
-                />
+                <Logo size={20} />
                 <span className="text-[13px] font-semibold text-foreground">
                   BugSnap
                 </span>
