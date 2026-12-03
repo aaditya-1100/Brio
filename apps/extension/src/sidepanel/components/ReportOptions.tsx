@@ -19,7 +19,7 @@ interface ReportOptionsProps {
 
 function isDisconnectedOrExpiredError(error: string | null): boolean {
   if (!error) return false;
-  return /not connected|expired|revoked|failed to list github repositories/i.test(error);
+  return /not connected|expired|invalid|revoked/i.test(error);
 }
 
 export function ReportOptions({
@@ -79,13 +79,11 @@ export function ReportOptions({
               Checking GitHub connection…
             </p>
           ) : showDisconnectedState ? (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-zinc-800 bg-zinc-900/60 px-2.5 py-2">
-              <span className="truncate text-[11px] text-zinc-400">
-                {githubError
-                  ? "GitHub token expired or invalid"
-                  : "GitHub not connected"}
-              </span>
-              <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex flex-col gap-2 rounded-md border border-zinc-800 bg-zinc-900/60 px-2.5 py-2">
+              <p className="text-[11px] leading-snug text-zinc-400">
+                {githubError || "GitHub not connected"}
+              </p>
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onConnectGithub}

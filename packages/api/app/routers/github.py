@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -85,16 +86,41 @@ async def github_callback(
     access_token = token_data["access_token"]
     gh_user = await fetch_github_user(access_token)
 
-    conn = GitHubConnection(
-        workspace_id=workspace_id,
-        user_id=current_user.id,
-        github_user_id=str(gh_user["id"]),
-        github_username=gh_user["login"],
-        access_token=encrypt_token(access_token),
-        token_type=token_data.get("token_type", "bearer"),
-        scope=token_data.get("scope"),
+    expires_in = token_data.get("expires_in")
+    token_expires_at = (
+        datetime.now(timezone.utc) + timedelta(seconds=int(expires_in))
+        if expires_in is not None
+        else None
     )
-    db.add(conn)
+
+    existing = (
+        await db.execute(
+            select(GitHubConnection).where(GitHubConnection.workspace_id == workspace_id)
+        )
+    ).scalars().first()
+
+    if existing is not None:
+        existing.user_id = current_user.id
+        existing.github_user_id = str(gh_user["id"])
+        existing.github_username = gh_user["login"]
+        existing.access_token = encrypt_token(access_token)
+        existing.token_type = token_data.get("token_type", "bearer")
+        existing.scope = token_data.get("scope")
+        existing.connected_at = datetime.now(timezone.utc)
+        existing.token_expires_at = token_expires_at
+        conn = existing
+    else:
+        conn = GitHubConnection(
+            workspace_id=workspace_id,
+            user_id=current_user.id,
+            github_user_id=str(gh_user["id"]),
+            github_username=gh_user["login"],
+            access_token=encrypt_token(access_token),
+            token_type=token_data.get("token_type", "bearer"),
+            scope=token_data.get("scope"),
+            token_expires_at=token_expires_at,
+        )
+        db.add(conn)
     await db.flush()
     return {
         "connected": True,

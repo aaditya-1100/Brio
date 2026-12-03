@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import re
 import secrets
 import time
@@ -13,6 +14,8 @@ from fastapi import HTTPException, status
 
 from app.config import settings
 from app.services.crypto_service import decrypt_token, encrypt_token  # noqa: F401
+
+logger = logging.getLogger(__name__)
 
 REPO_FULL_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 OAUTH_STATE_MAX_AGE_SECONDS = 600  # 10 minutes
@@ -175,12 +178,33 @@ async def list_github_repos(access_token: str) -> list[dict]:
             headers={
                 "Authorization": f"Bearer {access_token}",
                 "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
             },
         )
     if resp.status_code != 200:
+        gh_message = resp.text or "Unknown GitHub API error"
+        try:
+            err = resp.json()
+            if isinstance(err, dict) and err.get("message"):
+                gh_message = str(err["message"])
+        except Exception:
+            pass
+
+        if resp.status_code == status.HTTP_401_UNAUTHORIZED:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="GitHub token expired or invalid. Reconnect GitHub.",
+            )
+        if resp.status_code == status.HTTP_403_FORBIDDEN:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=gh_message,
+            )
+
+        logger.error("GitHub list_repos failed (%s): %s", resp.status_code, resp.text)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Failed to list GitHub repositories.",
+            detail=f"GitHub API error ({resp.status_code}): {gh_message}",
         )
     return [
         {
