@@ -8,6 +8,7 @@ import type {
   ViewportMetadata,
   Workspace,
 } from "../types";
+import { WEB_APP_URL } from "./storage";
 
 export class ExtensionApiError extends Error {
   constructor(
@@ -251,4 +252,22 @@ export async function exportReportToGitHub(
       }),
     }
   );
+}
+
+export async function createOrGetPublicShareLink(
+  baseUrl: string,
+  token: string,
+  workspaceId: string,
+  reportId: string
+): Promise<string> {
+  const report = await apiFetch<ReportResult & { share_token?: string | null }>(
+    baseUrl,
+    `/api/workspaces/${workspaceId}/reports/${reportId}/share`,
+    token,
+    { method: "POST" }
+  );
+  if (!report.share_token) {
+    throw new ExtensionApiError(500, "Share token missing in response");
+  }
+  return `${WEB_APP_URL}/share/${report.share_token}`;
 }

@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { Check, CheckCircle2, Copy, ExternalLink } from "lucide-react";
+import { Check, CheckCircle2, Copy, ExternalLink, Loader2, Share2 } from "lucide-react";
+import { createOrGetPublicShareLink } from "../../lib/api";
 
 interface SuccessCardProps {
   reportUrl: string;
+  reportId?: string | null;
+  workspaceId?: string;
+  apiUrl?: string;
+  token?: string | null;
   githubIssueUrl: string | null;
   githubIssueNumber: number | null;
   onNewCapture: () => void;
@@ -10,11 +15,19 @@ interface SuccessCardProps {
 
 export function SuccessCard({
   reportUrl,
+  reportId,
+  workspaceId,
+  apiUrl,
+  token,
   githubIssueUrl,
   githubIssueNumber,
   onNewCapture,
 }: SuccessCardProps) {
   const [copied, setCopied] = useState(false);
+  const [publicShareUrl, setPublicShareUrl] = useState<string | null>(null);
+  const [publicCopied, setPublicCopied] = useState(false);
+  const [publicLoading, setPublicLoading] = useState(false);
+  const [publicError, setPublicError] = useState<string | null>(null);
 
   async function handleCopy() {
     try {
@@ -23,6 +36,27 @@ export function SuccessCard({
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // ignore clipboard errors
+    }
+  }
+
+  async function handleCopyPublicShare() {
+    if (!apiUrl || !token || !workspaceId || !reportId) return;
+    setPublicError(null);
+    setPublicLoading(true);
+    try {
+      const shareUrl =
+        publicShareUrl ??
+        (await createOrGetPublicShareLink(apiUrl, token, workspaceId, reportId));
+      setPublicShareUrl(shareUrl);
+      await navigator.clipboard.writeText(shareUrl);
+      setPublicCopied(true);
+      setTimeout(() => setPublicCopied(false), 2000);
+    } catch (err) {
+      setPublicError(
+        err instanceof Error ? err.message : "Failed to create public share link"
+      );
+    } finally {
+      setPublicLoading(false);
     }
   }
 
@@ -63,6 +97,30 @@ export function SuccessCard({
             {copied ? "Copied" : "Copy Link"}
           </button>
         </div>
+
+        {apiUrl && token && workspaceId && reportId ? (
+          <div>
+            <button
+              type="button"
+              onClick={handleCopyPublicShare}
+              disabled={publicLoading}
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60"
+              title="Copy public share link"
+            >
+              {publicLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : publicCopied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {publicCopied ? "Public Link Copied ✓" : "Copy Public Share Link"}
+            </button>
+            {publicError ? (
+              <p className="mt-1 text-[11px] text-red-400">{publicError}</p>
+            ) : null}
+          </div>
+        ) : null}
 
         {githubIssueUrl ? (
           <a

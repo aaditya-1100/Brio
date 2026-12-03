@@ -1154,6 +1154,10 @@ export default function App() {
         {view === "success" && createdReportUrl ? (
           <SuccessCard
             reportUrl={createdReportUrl}
+            reportId={createdReportId}
+            workspaceId={workspaceId}
+            apiUrl={apiUrl}
+            token={token}
             githubIssueUrl={githubIssueUrl}
             githubIssueNumber={githubIssueNumber}
             onNewCapture={() => {

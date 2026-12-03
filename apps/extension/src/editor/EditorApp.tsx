@@ -361,6 +361,10 @@ export default function EditorApp() {
         <div className="w-full max-w-md">
           <SuccessCard
             reportUrl={createdReportUrl}
+            reportId={createdReportId}
+            workspaceId={workspaceId}
+            apiUrl={apiUrl}
+            token={token}
             githubIssueUrl={githubIssueUrl}
             githubIssueNumber={githubIssueNumber}
             onNewCapture={() => window.close()}
