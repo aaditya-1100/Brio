@@ -7,10 +7,14 @@ const KEYS = {
   WORKSPACE_ID: "bugsnap_ext_workspace_id",
   PROJECT_ID: "bugsnap_ext_project_id",
   CONSOLE_CONSENT: "bugsnap_ext_console_consent",
+  GENERATE_AI_REPORT: "bugsnap_ext_generate_ai_report",
+  CREATE_GITHUB_ISSUE: "bugsnap_ext_create_github_issue",
+  GITHUB_REPO_BY_PROJECT: "bugsnap_ext_github_repo_by_project",
   PENDING_CAPTURE: "bugsnap_pending_capture",
 } as const;
 
 export const DEFAULT_API_URL = "https://bugsnap-api-sandy.vercel.app";
+export const WEB_APP_URL = "https://bugsnap-flow.vercel.app";
 
 export async function getAuthSession(): Promise<{
   token: string | null;
@@ -49,16 +53,26 @@ export async function getSelectionPrefs(): Promise<{
   workspaceId: string | null;
   projectId: string | null;
   consoleConsent: boolean;
+  generateAiReport: boolean;
+  createGithubIssue: boolean;
+  githubRepoByProject: Record<string, string>;
 }> {
   const res = await chrome.storage.local.get([
     KEYS.WORKSPACE_ID,
     KEYS.PROJECT_ID,
     KEYS.CONSOLE_CONSENT,
+    KEYS.GENERATE_AI_REPORT,
+    KEYS.CREATE_GITHUB_ISSUE,
+    KEYS.GITHUB_REPO_BY_PROJECT,
   ]);
   return {
     workspaceId: (res[KEYS.WORKSPACE_ID] as string) || null,
     projectId: (res[KEYS.PROJECT_ID] as string) || null,
     consoleConsent: Boolean(res[KEYS.CONSOLE_CONSENT]),
+    generateAiReport: Boolean(res[KEYS.GENERATE_AI_REPORT]),
+    createGithubIssue: Boolean(res[KEYS.CREATE_GITHUB_ISSUE]),
+    githubRepoByProject:
+      (res[KEYS.GITHUB_REPO_BY_PROJECT] as Record<string, string>) || {},
   };
 }
 
@@ -66,11 +80,17 @@ export async function setSelectionPrefs(prefs: {
   workspaceId?: string | null;
   projectId?: string | null;
   consoleConsent?: boolean;
+  generateAiReport?: boolean;
+  createGithubIssue?: boolean;
+  githubRepoByProject?: Record<string, string>;
 }): Promise<void> {
   const toSet: Record<string, unknown> = {};
   if (prefs.workspaceId !== undefined) toSet[KEYS.WORKSPACE_ID] = prefs.workspaceId;
   if (prefs.projectId !== undefined) toSet[KEYS.PROJECT_ID] = prefs.projectId;
   if (prefs.consoleConsent !== undefined) toSet[KEYS.CONSOLE_CONSENT] = prefs.consoleConsent;
+  if (prefs.generateAiReport !== undefined) toSet[KEYS.GENERATE_AI_REPORT] = prefs.generateAiReport;
+  if (prefs.createGithubIssue !== undefined) toSet[KEYS.CREATE_GITHUB_ISSUE] = prefs.createGithubIssue;
+  if (prefs.githubRepoByProject !== undefined) toSet[KEYS.GITHUB_REPO_BY_PROJECT] = prefs.githubRepoByProject;
   await chrome.storage.local.set(toSet);
 }
 

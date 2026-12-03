@@ -16,9 +16,14 @@ import {
   ExtensionApiError,
   createProjectExtension,
   createWorkspaceExtension,
+  exportReportToGitHub,
+  fetchGitHubConnections,
+  fetchGitHubRepos,
   fetchProjects,
   fetchWorkspaces,
+  generateAiReport,
   loginExtension,
+  markAiReportReviewed,
   registerExtension,
   submitBugReport,
 } from "../lib/api";
@@ -39,12 +44,15 @@ import {
   savePendingCapture,
   setAuthSession,
   setSelectionPrefs,
+  WEB_APP_URL,
 } from "../lib/storage";
-import type { CaptureContext, Project, Workspace } from "../types";
+import type { CaptureContext, GitHubRepo, Project, Workspace } from "../types";
 import {
   AnnotationEditor,
   type AnnotationEditorHandle,
 } from "./components/AnnotationEditor";
+import { ReportOptions } from "./components/ReportOptions";
+import { SuccessCard } from "./components/SuccessCard";
 
 type ViewState = "loading" | "login" | "capture" | "edit" | "success";
 
@@ -83,7 +91,23 @@ export default function App() {
   const [severity, setSeverity] = useState("medium");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitStep, setSubmitStep] = useState<"saving" | "ai" | "github" | null>(null);
   const [createdReportId, setCreatedReportId] = useState<string | null>(null);
+  const [createdReportUrl, setCreatedReportUrl] = useState<string | null>(null);
+  const [aiDone, setAiDone] = useState(false);
+  const [githubDone, setGithubDone] = useState(false);
+  const [githubIssueUrl, setGithubIssueUrl] = useState<string | null>(null);
+  const [githubIssueNumber, setGithubIssueNumber] = useState<number | null>(null);
+
+  // Toggles & GitHub repo state
+  const [generateAiReportEnabled, setGenerateAiReportEnabled] = useState(false);
+  const [createGithubIssueEnabled, setCreateGithubIssueEnabled] = useState(false);
+  const [githubRepoByProject, setGithubRepoByProject] = useState<Record<string, string>>({});
+  const [githubConnected, setGithubConnected] = useState<boolean | null>(null);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [githubError, setGithubError] = useState<string | null>(null);
+  const [githubRepos, setGithubRepos] = useState<GitHubRepo[]>([]);
+  const [selectedRepo, setSelectedRepo] = useState("");
 
   async function syncWorkspacesAndProjects(
     currentApiUrl: string,
@@ -118,6 +142,9 @@ export default function App() {
       ]);
       setApiUrl(session.apiUrl);
       setConsoleConsent(prefs.consoleConsent);
+      setGenerateAiReportEnabled(prefs.generateAiReport);
+      setCreateGithubIssueEnabled(prefs.createGithubIssue);
+      setGithubRepoByProject(prefs.githubRepoByProject);
 
       if (!session.token) {
         setView("login");
@@ -319,8 +346,49 @@ export default function App() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function refreshGitHubStatus(wsId = workspaceId, authToken = token) {
+    if (!authToken || !wsId) return;
+    setGithubLoading(true);
+    setGithubError(null);
+    try {
+      const conns = await fetchGitHubConnections(apiUrl, authToken, wsId);
+      if (conns.length === 0) {
+        setGithubConnected(false);
+        setGithubRepos([]);
+        setSelectedRepo("");
+        return;
+      }
+      setGithubConnected(true);
+      const repos = await fetchGitHubRepos(apiUrl, authToken, wsId);
+      setGithubRepos(repos);
+      const savedRepo = projectId ? githubRepoByProject[projectId] : "";
+      const match = repos.find((r) => r.full_name === savedRepo);
+      setSelectedRepo(match ? match.full_name : repos[0]?.full_name || "");
+    } catch (err) {
+      setGithubError(
+        err instanceof ExtensionApiError
+          ? err.message
+          : "Failed to check GitHub status."
+      );
+    } finally {
+      setGithubLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (createGithubIssueEnabled && token && workspaceId && view === "edit") {
+      void refreshGitHubStatus(workspaceId, token);
+    }
+  }, [createGithubIssueEnabled, workspaceId, token, view]);
+
+  useEffect(() => {
+    if (!projectId || githubRepos.length === 0) return;
+    const savedRepo = githubRepoByProject[projectId];
+    const match = githubRepos.find((r) => r.full_name === savedRepo);
+    setSelectedRepo(match ? match.full_name : githubRepos[0]?.full_name || "");
+  }, [projectId, githubRepos]);
+
+  async function runSubmitPipeline() {
     if (!capture || !token || !workspaceId || !projectId || !editorRef.current) {
       setSubmitError("Please select a workspace and project first.");
       return;
@@ -329,24 +397,58 @@ export default function App() {
     setSubmitError(null);
     setSubmitting(true);
     try {
-      const blob = await editorRef.current.exportWebPBlob();
-      const created = await submitBugReport({
-        baseUrl: apiUrl,
-        token,
-        workspaceId,
-        projectId,
-        title: title.trim() || "Visual bug report",
-        description: description.trim(),
-        severity,
-        pageUrl: capture.pageUrl,
-        browserInfo: capture.browserInfo,
-        viewportInfo: capture.viewportInfo,
-        consoleErrors: capture.consoleErrors,
-        screenshotBlob: blob,
-      });
-      setCreatedReportId(created.id);
+      let reportId = createdReportId;
+      if (!reportId) {
+        setSubmitStep("saving");
+        const blob = await editorRef.current.exportWebPBlob();
+        const created = await submitBugReport({
+          baseUrl: apiUrl,
+          token,
+          workspaceId,
+          projectId,
+          title: title.trim() || "Visual bug report",
+          description: description.trim(),
+          severity,
+          pageUrl: capture.pageUrl,
+          browserInfo: capture.browserInfo,
+          viewportInfo: capture.viewportInfo,
+          consoleErrors: capture.consoleErrors,
+          screenshotBlob: blob,
+        });
+        reportId = created.id;
+        setCreatedReportId(reportId);
+        setCreatedReportUrl(
+          `${WEB_APP_URL}/workspaces/${workspaceId}/reports/${reportId}`
+        );
+      }
+
+      if (generateAiReportEnabled && !aiDone) {
+        setSubmitStep("ai");
+        await generateAiReport(apiUrl, token, workspaceId, reportId);
+        if (createGithubIssueEnabled && selectedRepo) {
+          await markAiReportReviewed(apiUrl, token, workspaceId, reportId);
+        }
+        setAiDone(true);
+      }
+
+      if (createGithubIssueEnabled && selectedRepo && !githubDone) {
+        setSubmitStep("github");
+        const exported = await exportReportToGitHub(
+          apiUrl,
+          token,
+          workspaceId,
+          reportId,
+          selectedRepo
+        );
+        setGithubIssueUrl(exported.github_issue_url ?? null);
+        setGithubIssueNumber(exported.github_issue_number ?? null);
+        setGithubDone(true);
+      }
+
+      setSubmitStep(null);
       setView("success");
     } catch (err) {
+      setSubmitStep(null);
       setSubmitError(
         err instanceof ExtensionApiError
           ? err.message
@@ -355,6 +457,11 @@ export default function App() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await runSubmitPipeline();
   }
 
   const inputClass =
@@ -808,6 +915,43 @@ export default function App() {
               </div>
             </div>
 
+            <ReportOptions
+              generateAiReport={generateAiReportEnabled}
+              onToggleAiReport={(val) => {
+                setGenerateAiReportEnabled(val);
+                void setSelectionPrefs({ generateAiReport: val });
+              }}
+              createGithubIssue={createGithubIssueEnabled}
+              onToggleGithubIssue={(val) => {
+                setCreateGithubIssueEnabled(val);
+                void setSelectionPrefs({ createGithubIssue: val });
+              }}
+              githubConnected={githubConnected}
+              githubLoading={githubLoading}
+              githubError={githubError}
+              githubRepos={githubRepos}
+              selectedRepo={selectedRepo}
+              onSelectRepo={(repoFullName) => {
+                setSelectedRepo(repoFullName);
+                if (projectId) {
+                  const next = { ...githubRepoByProject, [projectId]: repoFullName };
+                  setGithubRepoByProject(next);
+                  void setSelectionPrefs({ githubRepoByProject: next });
+                }
+              }}
+              onConnectGithub={() => {
+                if (workspaceId) {
+                  chrome.tabs.create({
+                    url: `${WEB_APP_URL}/workspaces/${workspaceId}/settings`,
+                  });
+                }
+              }}
+              onRefreshGithub={() => {
+                void refreshGitHubStatus();
+              }}
+              selectClass={selectClass}
+            />
+
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-muted-foreground">
                 Title
@@ -878,6 +1022,37 @@ export default function App() {
               </div>
             </div>
 
+            {submitting && submitStep ? (
+              <div className="rounded-md border border-border bg-card px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                {submitStep === "saving"
+                  ? "Saving report..."
+                  : submitStep === "ai"
+                    ? "Generating AI report..."
+                    : "Creating GitHub issue..."}
+              </div>
+            ) : null}
+
+            {submitError && createdReportId && createdReportUrl ? (
+              <div className="flex items-center justify-between gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-2 text-[11px]">
+                <a
+                  href={createdReportUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-foreground underline underline-offset-2 hover:text-white"
+                >
+                  Open saved BugSnap report
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void runSubmitPipeline()}
+                  disabled={submitting}
+                  className="rounded border border-border bg-background px-2 py-1 font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : null}
+
             <div className="flex gap-2">
               <button
                 type="button"
@@ -892,39 +1067,37 @@ export default function App() {
                 className="sheen-top inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md bg-foreground text-xs font-medium text-background transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                {submitting ? "Submitting…" : "Submit Report"}
+                {submitting
+                  ? "Working…"
+                  : createGithubIssueEnabled
+                    ? "Save & Create GitHub Issue"
+                    : generateAiReportEnabled
+                      ? "Save & Generate AI Report"
+                      : "Save Report"}
               </button>
             </div>
           </form>
         ) : null}
 
-        {view === "success" ? (
-          <div className="surface-elevated mt-6 rounded-lg border border-border p-5 text-center">
-            <div className="mx-auto mb-2.5 flex h-9 w-9 items-center justify-center rounded-md border border-emerald-500/25 bg-emerald-500/10 text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <h2 className="text-[13px] font-medium text-foreground">
-              Report submitted
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Your screenshot and context are saved to BugSnap.
-            </p>
-            {createdReportId ? (
-              <p className="mt-3 rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                ID: {createdReportId}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                setCapture(null);
-                setView("capture");
-              }}
-              className="sheen-top mt-4 h-8 w-full rounded-md bg-foreground text-xs font-medium text-background transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              Capture another bug
-            </button>
-          </div>
+        {view === "success" && createdReportUrl ? (
+          <SuccessCard
+            reportUrl={createdReportUrl}
+            githubIssueUrl={githubIssueUrl}
+            githubIssueNumber={githubIssueNumber}
+            onNewCapture={() => {
+              setCapture(null);
+              setCreatedReportId(null);
+              setCreatedReportUrl(null);
+              setAiDone(false);
+              setGithubDone(false);
+              setGithubIssueUrl(null);
+              setGithubIssueNumber(null);
+              setSubmitError(null);
+              setTitle("");
+              setDescription("");
+              setView("capture");
+            }}
+          />
         ) : null}
       </div>
     </div>

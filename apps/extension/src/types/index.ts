@@ -43,3 +43,23 @@ export interface Project {
   name: string;
   url: string | null;
 }
+
+export interface GitHubConnection {
+  id: string;
+  github_username: string;
+  scope: string | null;
+  connected_at: string;
+}
+
+export interface GitHubRepo {
+  id: number;
+  full_name: string;
+  name: string;
+  private: boolean;
+}
+
+export interface ReportResult {
+  id: string;
+  github_issue_url?: string | null;
+  github_issue_number?: number | null;
+}

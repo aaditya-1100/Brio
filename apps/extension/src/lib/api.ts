@@ -1,7 +1,10 @@
 import type {
   BrowserMetadata,
   ConsoleErrorEntry,
+  GitHubConnection,
+  GitHubRepo,
   Project,
+  ReportResult,
   ViewportMetadata,
   Workspace,
 } from "../types";
@@ -172,4 +175,80 @@ export async function submitBugReport(params: {
   );
 
   return report;
+}
+
+export async function generateAiReport(
+  baseUrl: string,
+  token: string,
+  workspaceId: string,
+  reportId: string
+): Promise<ReportResult> {
+  return apiFetch<ReportResult>(
+    baseUrl,
+    `/api/workspaces/${workspaceId}/reports/${reportId}/ai/generate`,
+    token,
+    { method: "POST" }
+  );
+}
+
+export async function markAiReportReviewed(
+  baseUrl: string,
+  token: string,
+  workspaceId: string,
+  reportId: string
+): Promise<ReportResult> {
+  return apiFetch<ReportResult>(
+    baseUrl,
+    `/api/workspaces/${workspaceId}/reports/${reportId}/ai/review`,
+    token,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ reviewed: true }),
+    }
+  );
+}
+
+export async function fetchGitHubConnections(
+  baseUrl: string,
+  token: string,
+  workspaceId: string
+): Promise<GitHubConnection[]> {
+  return apiFetch<GitHubConnection[]>(
+    baseUrl,
+    `/api/github/connections?workspace_id=${encodeURIComponent(workspaceId)}`,
+    token
+  );
+}
+
+export async function fetchGitHubRepos(
+  baseUrl: string,
+  token: string,
+  workspaceId: string
+): Promise<GitHubRepo[]> {
+  return apiFetch<GitHubRepo[]>(
+    baseUrl,
+    `/api/github/repos?workspace_id=${encodeURIComponent(workspaceId)}`,
+    token
+  );
+}
+
+export async function exportReportToGitHub(
+  baseUrl: string,
+  token: string,
+  workspaceId: string,
+  reportId: string,
+  repoFullName: string
+): Promise<ReportResult> {
+  return apiFetch<ReportResult>(
+    baseUrl,
+    `/api/workspaces/${workspaceId}/reports/${reportId}/github/export`,
+    token,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        repo_full_name: repoFullName,
+        include_screenshot_link: true,
+      }),
+    }
+  );
 }
