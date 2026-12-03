@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:3000/api/auth/github/callback"
+    EMAIL_PROVIDER: str = "brevo"
+    BREVO_API_KEY: str = ""
+    EMAIL_FROM: str = ""
+    EMAIL_FROM_NAME: str = "BugSnap"
+    FRONTEND_URL: str = "https://bugsnap-flow.vercel.app"
 
     @field_validator("GITHUB_REDIRECT_URI", mode="before")
     @classmethod

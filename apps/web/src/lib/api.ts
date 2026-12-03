@@ -123,6 +123,23 @@ export class BugSnapAPI {
     await this.request("/api/auth/logout", { method: "POST" });
   }
 
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return this.request<{ message: string }>("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(data: {
+    token: string;
+    new_password: string;
+  }): Promise<{ message: string }> {
+    return this.request<{ message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   async getMe(): Promise<User> {
     return this.request<User>("/api/auth/me");
   }

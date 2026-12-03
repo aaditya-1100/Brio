@@ -1,5 +1,6 @@
+import hashlib
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -17,6 +18,7 @@ from app.dependencies import (
 from app.middleware.rate_limit import rate_limit_auth
 from app.models.ai_usage import AIUsage
 from app.models.github_connection import GitHubConnection
+from app.models.password_reset_token import PasswordResetToken
 from app.models.report import Report, ReportAttachment
 from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMember
@@ -25,8 +27,10 @@ from app.schemas.auth import (
     AcceptLegalRequest,
     DeleteAccountRequest,
     DeletionPreviewResponse,
+    ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     SharedWorkspaceMemberPreview,
     SharedWorkspacePreview,
     TokenResponse,
@@ -41,11 +45,13 @@ from app.services.auth_service import (
     get_user_by_email,
     get_user_by_id,
     get_user_consents,
+    hash_password,
     record_consent,
     revoke_token,
     verify_password,
 )
 from app.services.crypto_service import decrypt_token
+from app.services.email_service import send_password_reset_email
 from app.services.storage_service import delete_stored_object
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -144,7 +150,7 @@ async def register(
         ip_address=ip_address,
         user_agent=user_agent,
     )
-    token = create_access_token(user.id, user.email)
+    token = create_access_token(user.id, user.email, user.token_version)
     _set_auth_cookies(response, request, token)
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
 
@@ -163,7 +169,7 @@ async def login(
             detail="Invalid email or password",
         )
 
-    token = create_access_token(user.id, user.email)
+    token = create_access_token(user.id, user.email, user.token_version)
     _set_auth_cookies(response, request, token)
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
 
@@ -446,3 +452,79 @@ async def delete_me(
             await revoke_token(db, payload["jti"], exp_dt)
 
     _clear_auth_cookies(response)
+
+
+@router.post("/forgot-password", dependencies=[Depends(rate_limit_auth)])
+async def forgot_password(
+    body: ForgotPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    normalized_email = body.email.strip().lower()
+    user = await get_user_by_email(db, normalized_email)
+
+    if user is not None:
+        now = datetime.now(timezone.utc)
+        await db.execute(
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.user_id == user.id,
+                PasswordResetToken.used_at.is_(None),
+            )
+            .values(used_at=now)
+        )
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        reset_record = PasswordResetToken(
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=now + timedelta(minutes=30),
+        )
+        db.add(reset_record)
+        await db.commit()
+
+        reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw_token}"
+        await send_password_reset_email(user.email, reset_url)
+
+    return {"message": "If an account with that email exists, a password reset link has been sent."}
+
+
+@router.post("/reset-password", dependencies=[Depends(rate_limit_auth)])
+async def reset_password(
+    body: ResetPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    token_hash = hashlib.sha256(body.token.encode("utf-8")).hexdigest()
+    result = await db.execute(
+        select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
+    )
+    reset_record = result.scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+
+    if reset_record is None or reset_record.used_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+
+    expires_at = reset_record.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= now:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+
+    user = await get_user_by_id(db, reset_record.user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+
+    user.hashed_password = hash_password(body.new_password)
+    user.token_version += 1
+    reset_record.used_at = now
+    await db.commit()
+
+    return {"message": "Password has been reset successfully."}

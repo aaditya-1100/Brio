@@ -27,12 +27,13 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
 
 
-def create_access_token(user_id: UUID, email: str) -> str:
+def create_access_token(user_id: UUID, email: str, token_version: int = 0) -> str:
     now = datetime.now(timezone.utc)
     expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     payload = {
         "sub": str(user_id),
         "email": email,
+        "tv": token_version,
         "jti": str(uuid.uuid4()),
         "iss": JWT_ISSUER,
         "aud": JWT_AUDIENCE,

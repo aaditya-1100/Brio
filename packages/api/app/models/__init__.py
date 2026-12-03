@@ -1,6 +1,7 @@
 from app.models.ai_usage import AIUsage
 from app.models.comment import Comment
 from app.models.github_connection import GitHubConnection
+from app.models.password_reset_token import PasswordResetToken
 from app.models.project import Project
 from app.models.report import Report, ReportAttachment
 from app.models.revoked_token import RevokedToken
@@ -19,5 +20,6 @@ __all__ = [
     "RevokedToken",
     "Comment",
     "GitHubConnection",
+    "PasswordResetToken",
     "AIUsage",
 ]

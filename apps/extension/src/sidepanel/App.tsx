@@ -454,9 +454,24 @@ export default function App() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Password
+                </label>
+                {authMode === "login" ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void chrome.tabs.create({
+                        url: "https://bugsnap-flow.vercel.app/forgot-password",
+                      })
+                    }
+                    className="text-[10px] font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                ) : null}
+              </div>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
