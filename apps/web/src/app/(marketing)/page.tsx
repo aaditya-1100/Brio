@@ -97,15 +97,12 @@ export default function LandingPage() {
             GitHub Issue in under two minutes.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-8 flex items-center justify-center">
             <Button size="lg" asChild>
               <Link href="/signup">
                 Start free
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <Link href="/login">Open dashboard</Link>
             </Button>
           </div>
         </section>

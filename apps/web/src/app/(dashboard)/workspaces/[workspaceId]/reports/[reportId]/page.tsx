@@ -5,10 +5,10 @@ import { useParams } from "next/navigation";
 import {
   Check,
   ExternalLink,
+  FileText,
   Github,
   MessageSquare,
   Share2,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 
@@ -285,7 +285,7 @@ export default function ReportDetailPage() {
               {copied ? "Copied link" : "Share link"}
             </Button>
             <Button size="sm" onClick={handleGenerateAI} disabled={aiLoading}>
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               {aiLoading
                 ? "Generating…"
                 : report.ai_generated_content
