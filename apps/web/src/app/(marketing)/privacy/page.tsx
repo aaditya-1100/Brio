@@ -4,6 +4,16 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Privacy Policy — BugSnap",
   description: "How BugSnap collects, uses, protects, and deletes your data.",
+  alternates: {
+    canonical: "/privacy",
+  },
+  openGraph: {
+    title: "Privacy Policy — BugSnap",
+    description: "How BugSnap collects, uses, protects, and deletes your data.",
+    url: "https://bugsnap-flow.vercel.app/privacy",
+    siteName: "BugSnap",
+    type: "website",
+  },
 };
 
 export default function PrivacyPage() {

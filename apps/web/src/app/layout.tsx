@@ -15,9 +15,21 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://bugsnap-flow.vercel.app"),
   title: "BugSnap — From bug spotted to bug understood",
   description:
     "Lightweight, privacy-conscious visual bug reporting. Capture screenshots, redact sensitive data, generate AI-structured reports, and export to GitHub Issues in under two minutes.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "BugSnap — From bug spotted to bug understood",
+    description:
+      "Lightweight, privacy-conscious visual bug reporting. Capture screenshots, redact sensitive data, generate AI-structured reports, and export to GitHub Issues in under two minutes.",
+    url: "https://bugsnap-flow.vercel.app",
+    siteName: "BugSnap",
+    type: "website",
+  },
   icons: {
     icon: [
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },

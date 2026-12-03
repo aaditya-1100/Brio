@@ -4,6 +4,16 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Terms of Service — BugSnap",
   description: "Terms of Service governing your use of BugSnap.",
+  alternates: {
+    canonical: "/terms",
+  },
+  openGraph: {
+    title: "Terms of Service — BugSnap",
+    description: "Terms of Service governing your use of BugSnap.",
+    url: "https://bugsnap-flow.vercel.app/terms",
+    siteName: "BugSnap",
+    type: "website",
+  },
 };
 
 export default function TermsPage() {
