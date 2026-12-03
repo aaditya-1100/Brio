@@ -41,6 +41,7 @@ export default function AccountSettingsPage() {
   const [fullName, setFullName] = useState("");
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -65,14 +66,19 @@ export default function AccountSettingsPage() {
     }
   }, [user]);
 
+  const isDirty = fullName.trim() !== (user?.full_name ?? "").trim();
+
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
+    if (!isDirty) return;
     setSaving(true);
+    setSaved(false);
     setMessage(null);
     setError(null);
     try {
       await api.updateMe({ full_name: fullName.trim() });
       await refreshUser();
+      setSaved(true);
       setMessage("Account profile updated.");
     } catch (err) {
       setError(
@@ -221,7 +227,11 @@ export default function AccountSettingsPage() {
                 name="fullName"
                 autoComplete="name"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  setSaved(false);
+                  setError(null);
+                }}
                 placeholder="Your name"
               />
             </div>
@@ -230,8 +240,12 @@ export default function AccountSettingsPage() {
               <Input id="email" value={user?.email || ""} disabled />
             </div>
             <div className="flex justify-end pt-1">
-              <Button type="submit" size="sm" disabled={saving}>
-                {saving ? "Saving…" : "Save Profile"}
+              <Button type="submit" size="sm" disabled={saving || !isDirty}>
+                {saving
+                  ? "Saving..."
+                  : saved && !isDirty
+                    ? "Saved"
+                    : "Save Profile"}
               </Button>
             </div>
           </form>
