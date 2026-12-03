@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 
 import { Button } from "@/components/ui/button";
 
@@ -13,19 +14,9 @@ export default function MarketingLayout({
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex items-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo-icon.png"
-              alt="BugSnap"
-              width={24}
-              height={24}
-              className="h-6 w-6 rounded bg-white object-contain p-0.5"
-            />
-            <span className="text-[13px] font-semibold tracking-tight text-foreground">
-              BugSnap
-            </span>
+            <Logo size={24} />
           </Link>
 
           <nav

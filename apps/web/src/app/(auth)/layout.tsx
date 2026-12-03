@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 
 export default function AuthLayout({
   children,
@@ -13,18 +14,8 @@ export default function AuthLayout({
       />
 
       <header className="relative z-10 flex h-14 w-full items-center px-4 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/logo-icon.png"
-            alt="BugSnap"
-            width={24}
-            height={24}
-            className="h-6 w-6 rounded-md bg-white object-contain p-0.5"
-          />
-          <span className="text-[13px] font-semibold tracking-tight text-foreground">
-            BugSnap
-          </span>
+        <Link href="/" className="flex items-center">
+          <Logo size={24} className="gap-2.5" />
         </Link>
       </header>
 

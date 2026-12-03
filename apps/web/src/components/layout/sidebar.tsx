@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bug,
@@ -89,19 +90,9 @@ export function Sidebar({
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="flex items-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/logo-icon.png"
-            alt="BugSnap"
-            width={22}
-            height={22}
-            className="h-[22px] w-[22px] rounded bg-white object-contain p-0.5"
-          />
-          <span className="text-[13px] font-semibold tracking-tight text-foreground">
-            BugSnap
-          </span>
+          <Logo size={22} />
         </Link>
         {onNavigate ? (
           <button

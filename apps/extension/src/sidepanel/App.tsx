@@ -338,7 +338,7 @@ export default function App() {
             alt="BugSnap"
             width={22}
             height={22}
-            className="h-[22px] w-[22px] rounded bg-white object-contain p-0.5"
+            className="h-[22px] w-[22px] shrink-0 object-contain invert dark:invert-0"
           />
           <span className="text-[13px] font-semibold tracking-tight text-foreground">
             BugSnap

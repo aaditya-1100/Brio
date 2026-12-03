@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 import { useParams } from "next/navigation";
 
 import { LoadingSkeleton } from "@/components/shared/loading";
@@ -53,15 +54,7 @@ export default function SharedReportPage() {
             href="/"
             className="flex items-center gap-2 text-[13px] font-semibold tracking-tight text-foreground"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo-icon.png"
-              alt="BugSnap"
-              width={22}
-              height={22}
-              className="h-[22px] w-[22px] rounded bg-white object-contain p-0.5"
-            />
-            <span>BugSnap</span>
+            <Logo size={22} />
             <span className="font-mono text-[11px] font-normal text-muted-foreground">
               / shared report
             </span>
