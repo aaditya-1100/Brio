@@ -5,27 +5,34 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
 
 import { api } from "@/lib/api";
-import type { User, Workspace } from "@/lib/types";
+import type { Project, User, Workspace } from "@/lib/types";
 
 interface DashboardContextValue {
   user: User | null;
   workspaces: Workspace[];
+  projectsByWorkspace: Record<string, Project[]>;
   loading: boolean;
   refreshWorkspaces: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  loadProjects: (workspaceId: string, force?: boolean) => Promise<Project[]>;
+  invalidateProjects: (workspaceId: string) => void;
 }
 
 const DashboardContext = createContext<DashboardContextValue>({
   user: null,
   workspaces: [],
+  projectsByWorkspace: {},
   loading: true,
   refreshWorkspaces: async () => {},
   refreshUser: async () => {},
+  loadProjects: async () => [],
+  invalidateProjects: () => {},
 });
 
 export function DashboardProvider({
@@ -36,6 +43,10 @@ export function DashboardProvider({
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [projectsByWorkspace, setProjectsByWorkspace] = useState<
+    Record<string, Project[]>
+  >({});
+  const projectsCacheRef = useRef<Record<string, Project[]>>({});
   const [loading, setLoading] = useState(true);
 
   const refreshWorkspaces = useCallback(async () => {
@@ -46,6 +57,28 @@ export function DashboardProvider({
   const refreshUser = useCallback(async () => {
     const me = await api.getMe();
     setUser(me);
+  }, []);
+
+  const loadProjects = useCallback(
+    async (workspaceId: string, force = false): Promise<Project[]> => {
+      if (!force && projectsCacheRef.current[workspaceId]) {
+        return projectsCacheRef.current[workspaceId];
+      }
+      const projs = await api.getProjects(workspaceId);
+      projectsCacheRef.current[workspaceId] = projs;
+      setProjectsByWorkspace((prev) => ({ ...prev, [workspaceId]: projs }));
+      return projs;
+    },
+    []
+  );
+
+  const invalidateProjects = useCallback((workspaceId: string) => {
+    delete projectsCacheRef.current[workspaceId];
+    setProjectsByWorkspace((prev) => {
+      const next = { ...prev };
+      delete next[workspaceId];
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -69,7 +102,16 @@ export function DashboardProvider({
 
   return (
     <DashboardContext.Provider
-      value={{ user, workspaces, loading, refreshWorkspaces, refreshUser }}
+      value={{
+        user,
+        workspaces,
+        projectsByWorkspace,
+        loading,
+        refreshWorkspaces,
+        refreshUser,
+        loadProjects,
+        invalidateProjects,
+      }}
     >
       {children}
     </DashboardContext.Provider>

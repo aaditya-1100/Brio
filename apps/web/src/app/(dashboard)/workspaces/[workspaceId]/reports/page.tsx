@@ -52,24 +52,37 @@ export default function ReportsListPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     api
       .getReports(workspaceId, {
-        search: search || undefined,
+        search: debouncedSearch || undefined,
         status: statusFilter !== "all" ? statusFilter : undefined,
         severity: severityFilter !== "all" ? severityFilter : undefined,
       })
       .then((res) => {
+        if (!active) return;
         setReports(res.items);
         setTotal(res.total);
       })
-      .finally(() => setLoading(false));
-  }, [workspaceId, search, statusFilter, severityFilter]);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspaceId, debouncedSearch, statusFilter, severityFilter]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">

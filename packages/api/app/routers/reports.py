@@ -129,14 +129,18 @@ async def list_reports(
 
     stmt = (
         select(Report)
-        .options(selectinload(Report.attachments))
         .where(*filters)
         .order_by(Report.created_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
     rows = (await db.execute(stmt)).scalars().all()
-    items = [await _serialize_report(r) for r in rows]
+    items = []
+    for r in rows:
+        resp = ReportResponse.model_validate(r)
+        resp.console_errors = []
+        resp.attachments = []
+        items.append(resp)
     return ReportListResponse(
         items=items,
         total=total,

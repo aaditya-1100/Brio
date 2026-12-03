@@ -5,32 +5,33 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FolderKanban, Plus, Settings } from "lucide-react";
 
+import { useDashboard } from "@/components/layout/dashboard-context";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadingSkeleton } from "@/components/shared/loading";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { api } from "@/lib/api";
-import type { Project, Workspace } from "@/lib/types";
 
 export default function WorkspaceDetailPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { workspaces, projectsByWorkspace, loadProjects } = useDashboard();
+  const workspace = workspaces.find((w) => w.id === workspaceId) ?? null;
+  const cachedProjects = projectsByWorkspace[workspaceId];
+  const [loading, setLoading] = useState(!cachedProjects);
 
   useEffect(() => {
-    Promise.all([
-      api.getWorkspace(workspaceId),
-      api.getProjects(workspaceId),
-    ])
-      .then(([ws, projs]) => {
-        setWorkspace(ws);
-        setProjects(projs);
-      })
-      .finally(() => setLoading(false));
-  }, [workspaceId]);
+    let active = true;
+    loadProjects(workspaceId)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspaceId, loadProjects]);
+
+  const projects = cachedProjects ?? [];
 
   if (loading) return <LoadingSkeleton rows={4} />;
 
