@@ -652,7 +652,11 @@ export default function EditorApp() {
 
             <button
               type="submit"
-              disabled={submitting || !projectId}
+              disabled={
+                submitting ||
+                !projectId ||
+                (createGithubIssue && !selectedRepo)
+              }
               className="sheen-top inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-foreground text-[13px] font-medium text-background transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -662,8 +666,17 @@ export default function EditorApp() {
                   : submitStep === "github"
                   ? "Creating GitHub Issue…"
                   : "Saving Report…"
+                : createGithubIssue
+                ? "Create GitHub Issue"
+                : generateAiReportEnabled
+                ? "Send & Draft AI Report"
                 : "Send Report"}
             </button>
+            {createGithubIssue && !selectedRepo ? (
+              <p className="text-center text-[11px] text-zinc-400">
+                Select a GitHub repository to create an issue.
+              </p>
+            ) : null}
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
               <ShieldCheck
