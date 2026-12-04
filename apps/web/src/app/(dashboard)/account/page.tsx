@@ -114,10 +114,16 @@ export default function AccountSettingsPage() {
     }
   }
 
+  const [signingOut, setSigningOut] = useState(false);
+
   async function handleSignOut() {
-    await api.logout();
-    router.push("/login");
-    router.refresh();
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await api.logout();
+    } finally {
+      window.location.assign("/login");
+    }
   }
 
   async function openDeleteModal() {
@@ -351,9 +357,14 @@ export default function AccountSettingsPage() {
                 End your current browser session on this device.
               </div>
             </div>
-            <Button variant="outline" size="sm" onClick={handleSignOut}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSignOut}
+              disabled={signingOut}
+            >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Sign out
+              {signingOut ? "Signing out..." : "Sign out"}
             </Button>
           </div>
         </CardContent>

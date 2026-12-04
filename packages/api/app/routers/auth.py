@@ -87,9 +87,22 @@ def _set_auth_cookies(response: Response, request: Request, token: str) -> None:
     )
 
 
-def _clear_auth_cookies(response: Response) -> None:
-    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
-    response.delete_cookie(key=CSRF_COOKIE_NAME, path="/")
+def _clear_auth_cookies(response: Response, request: Request | None = None) -> None:
+    is_secure = _is_https(request) if request is not None else False
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=is_secure,
+        samesite="lax",
+    )
+    response.delete_cookie(
+        key=CSRF_COOKIE_NAME,
+        path="/",
+        httponly=False,
+        secure=is_secure,
+        samesite="lax",
+    )
 
 
 def _client_metadata(request: Request) -> tuple[str | None, str | None]:
@@ -178,7 +191,6 @@ async def login(
 async def logout(
     request: Request,
     response: Response,
-    _: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     raw_token, _ = extract_raw_token(request)
@@ -187,7 +199,7 @@ async def logout(
         if payload and payload.get("jti") and payload.get("exp"):
             exp_dt = datetime.fromtimestamp(float(payload["exp"]), tz=timezone.utc)
             await revoke_token(db, payload["jti"], exp_dt)
-    _clear_auth_cookies(response)
+    _clear_auth_cookies(response, request)
     return {"message": "Logged out successfully"}
 
 

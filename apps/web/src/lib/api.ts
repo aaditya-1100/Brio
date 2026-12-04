@@ -120,7 +120,20 @@ export class BugSnapAPI {
   }
 
   async logout(): Promise<void> {
-    await this.request("/api/auth/logout", { method: "POST" });
+    try {
+      const headers: Record<string, string> = {};
+      const csrfToken = getCookieValue(CSRF_COOKIE_NAME);
+      if (csrfToken) {
+        headers["X-CSRF-Token"] = csrfToken;
+      }
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+        headers,
+      });
+    } catch {
+      // Ignore network errors; local session is cleared by the route handler / redirect.
+    }
   }
 
   async forgotPassword(email: string): Promise<{ message: string }> {

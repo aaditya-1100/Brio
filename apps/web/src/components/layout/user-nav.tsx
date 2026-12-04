@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Settings, User as UserIcon } from "lucide-react";
 
@@ -17,6 +18,7 @@ import type { User } from "@/lib/types";
 
 export function UserNav({ user }: { user: User | null }) {
   const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
   const initials =
     user?.full_name
       ?.split(" ")
@@ -28,9 +30,13 @@ export function UserNav({ user }: { user: User | null }) {
     "BS";
 
   async function handleLogout() {
-    await api.logout();
-    router.push("/login");
-    router.refresh();
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await api.logout();
+    } finally {
+      window.location.assign("/login");
+    }
   }
 
   return (
@@ -84,10 +90,11 @@ export function UserNav({ user }: { user: User | null }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={handleLogout}
+          disabled={signingOut}
           className="text-red-400 focus:text-red-300"
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          Sign out
+          {signingOut ? "Signing out..." : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
