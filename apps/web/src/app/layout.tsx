@@ -29,6 +29,21 @@ export const metadata: Metadata = {
     url: "https://bugsnap-flow.vercel.app",
     siteName: "BugSnap",
     type: "website",
+    images: [
+      {
+        url: "https://bugsnap-flow.vercel.app/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "BugSnap — From bug spotted to bug understood",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BugSnap — From bug spotted to bug understood",
+    description:
+      "Lightweight, privacy-conscious visual bug reporting. Capture screenshots, redact sensitive data, generate AI-structured reports, and export to GitHub Issues in under two minutes.",
+    images: ["https://bugsnap-flow.vercel.app/og-image.png"],
   },
   icons: {
     icon: [
