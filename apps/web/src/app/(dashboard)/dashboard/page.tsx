@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Bug, FolderKanban, Layers, Plus } from "lucide-react";
+import { ArrowRight, Bug, ExternalLink, FolderKanban, Layers, Plus } from "lucide-react";
 
 import { useDashboard } from "@/components/layout/dashboard-context";
+import { EDGE_STORE_URL } from "@/components/marketing/extension-download-modal";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -153,14 +154,26 @@ export default function DashboardPage() {
               </p>
             </div>
           </div>
-          {workspaces[0] ? (
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" asChild>
-              <Link href={`/workspaces/${workspaces[0].id}/projects`}>
-                <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
-                View projects
-              </Link>
+              <a
+                href={EDGE_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Install for Edge
+                <ExternalLink className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+              </a>
             </Button>
-          ) : null}
+            {workspaces[0] ? (
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/workspaces/${workspaces[0].id}/projects`}>
+                  <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
+                  View projects
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
     </div>
