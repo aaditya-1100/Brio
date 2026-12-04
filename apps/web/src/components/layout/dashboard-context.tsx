@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import type { Project, User, Workspace } from "@/lib/types";
 
 interface DashboardContextValue {
@@ -89,8 +89,10 @@ export function DashboardProvider({
         setUser(me);
         setWorkspaces(ws);
       })
-      .catch(() => {
-        if (active) router.replace("/login");
+      .catch((err) => {
+        if (active && err instanceof ApiError && err.status === 401) {
+          router.replace("/login");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);

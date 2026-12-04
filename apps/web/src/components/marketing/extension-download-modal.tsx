@@ -16,6 +16,10 @@ import {
 const RELEASES_URL =
   "https://github.com/aaditya-1100/Bugsnap/releases/latest";
 
+// Toggle on once approved in Edge Add-ons / Chrome Web Store
+export const CHROME_STORE_URL: string | null = null;
+export const EDGE_STORE_URL: string | null = null;
+
 const INSTALL_STEPS = [
   {
     step: "01",
@@ -100,7 +104,28 @@ export function ExtensionDownloadModal({
           </ol>
 
           <div className="flex flex-col gap-2.5 pt-1">
-            <Button size="lg" className="w-full" asChild>
+            {CHROME_STORE_URL ? (
+              <Button size="lg" className="w-full" asChild>
+                <a href={CHROME_STORE_URL} target="_blank" rel="noreferrer">
+                  Install from Chrome Web Store
+                  <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                </a>
+              </Button>
+            ) : null}
+            {EDGE_STORE_URL ? (
+              <Button size="lg" variant="outline" className="w-full" asChild>
+                <a href={EDGE_STORE_URL} target="_blank" rel="noreferrer">
+                  Install from Edge Add-ons
+                  <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                </a>
+              </Button>
+            ) : null}
+            <Button
+              size="lg"
+              variant={CHROME_STORE_URL || EDGE_STORE_URL ? "outline" : "default"}
+              className="w-full"
+              asChild
+            >
               <a href={RELEASES_URL} target="_blank" rel="noreferrer">
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Download latest release

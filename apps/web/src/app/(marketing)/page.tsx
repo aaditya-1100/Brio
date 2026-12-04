@@ -85,7 +85,7 @@ export default function LandingPage() {
 
           <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-base lg:text-[17px]">
             Capture, annotate, generate an AI report, and create the GitHub
-            Issue directly from the Chrome extension without switching tabs—with
+            Issue directly from the Chromium extension without switching tabs—with
             a web dashboard for history, team triage, and share links.
           </p>
 
