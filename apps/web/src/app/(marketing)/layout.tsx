@@ -1,14 +1,21 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Logo } from "@/components/ui/logo";
 
 import { Button } from "@/components/ui/button";
 import { ExtensionDownloadModal } from "@/components/marketing/extension-download-modal";
 
-export default function MarketingLayout({
+export default async function MarketingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const isSignedIn = Boolean(
+    cookieStore.get("bugsnap_session")?.value ??
+      cookieStore.get("bugsnap_token")?.value
+  );
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="glass-chrome sticky top-0 z-40 border-b border-border">
@@ -51,12 +58,20 @@ export default function MarketingLayout({
                 size="sm"
                 className="hidden sm:inline-flex"
               />
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/login">Sign in</Link>
-              </Button>
-              <Button size="sm" asChild>
-                <Link href="/signup">Get started</Link>
-              </Button>
+              {isSignedIn ? (
+                <Button size="sm" asChild>
+                  <Link href="/dashboard">Dashboard</Link>
+                </Button>
+              ) : (
+                <>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link href="/login">Sign in</Link>
+                  </Button>
+                  <Button size="sm" asChild>
+                    <Link href="/signup">Get started</Link>
+                  </Button>
+                </>
+              )}
             </div>
           </nav>
         </div>

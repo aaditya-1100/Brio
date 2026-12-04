@@ -90,13 +90,20 @@ export default function LandingPage() {
           </p>
 
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-8 sm:flex-row">
-            <Button size="lg" className="w-full sm:w-auto" asChild>
+            <Button
+              size="lg"
+              className="group w-full cursor-pointer transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-zinc-200 hover:shadow-[0_0_24px_rgba(255,255,255,0.18)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
+              asChild
+            >
               <Link href="/signup">
                 Start free
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
               </Link>
             </Button>
-            <ExtensionDownloadModal className="w-full sm:w-auto" />
+            <ExtensionDownloadModal className="w-full cursor-pointer transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto" />
           </div>
           <p className="mt-3 font-mono text-[11px] text-muted-foreground">
             Chrome · Brave · Arc · Edge

@@ -91,7 +91,14 @@ export function DashboardProvider({
       })
       .catch((err) => {
         if (active && err instanceof ApiError && err.status === 401) {
-          router.replace("/login");
+          void api
+            .logout()
+            .catch(() => {})
+            .finally(() => {
+              if (active) {
+                router.replace("/login?reason=expired");
+              }
+            });
         }
       })
       .finally(() => {

@@ -73,8 +73,15 @@ export function ExtensionDownloadModal({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant={variant} size={size} className={className}>
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+        <Button
+          variant={variant}
+          size={size}
+          className={className ? `group ${className}` : "group"}
+        >
+          <Download
+            className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover:translate-y-0.5"
+            aria-hidden="true"
+          />
           {label}
         </Button>
       </DialogTrigger>

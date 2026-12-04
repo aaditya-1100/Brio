@@ -24,7 +24,28 @@ function isJwtStructurallyValidAndUnexpired(token: string): boolean {
 }
 
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+  const token =
+    request.cookies.get("bugsnap_session")?.value ??
+    request.cookies.get("bugsnap_token")?.value;
+  const hasValidSession = Boolean(
+    token && isJwtStructurallyValidAndUnexpired(token)
+  );
+
+  if (pathname === "/") {
+    if (hasValidSession && searchParams.get("view") !== "home") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    return NextResponse.next();
+  }
+
+  if (pathname === "/login" || pathname === "/signup") {
+    if (hasValidSession && searchParams.get("reason") !== "expired") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+    return NextResponse.next();
+  }
+
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix)
   );
@@ -33,18 +54,20 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const token =
-    request.cookies.get("bugsnap_session")?.value ??
-    request.cookies.get("bugsnap_token")?.value;
-  if (!token || !isJwtStructurallyValidAndUnexpired(token)) {
+  if (!hasValidSession) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+    const response = NextResponse.redirect(loginUrl);
+    if (token) {
+      response.cookies.delete("bugsnap_session");
+      response.cookies.delete("bugsnap_token");
+    }
+    return response;
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/workspaces/:path*"],
+  matcher: ["/", "/login", "/signup", "/dashboard/:path*", "/workspaces/:path*"],
 };
