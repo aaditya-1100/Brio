@@ -1,33 +1,35 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isJwtStructurallyValidAndUnexpired } from "@/lib/auth-cookie";
+
 const PROTECTED_PREFIXES = ["/dashboard", "/workspaces"];
 
-function isJwtStructurallyValidAndUnexpired(token: string): boolean {
-  const parts = token.split(".");
-  if (parts.length !== 3 || parts.some((p) => p.length === 0)) {
-    return false;
-  }
-  try {
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-    const payload = JSON.parse(atob(padded)) as { exp?: unknown; sub?: unknown };
-    if (typeof payload.sub !== "string" || !payload.sub) {
-      return false;
-    }
-    if (typeof payload.exp !== "number") {
-      return false;
-    }
-    return payload.exp * 1000 > Date.now();
-  } catch {
-    return false;
-  }
+function clearAuthCookies(response: NextResponse, request: NextRequest) {
+  const isSecure =
+    request.nextUrl.protocol === "https:" ||
+    request.headers.get("x-forwarded-proto")?.toLowerCase() === "https";
+  const baseOpts = {
+    maxAge: 0,
+    expires: new Date(0),
+    path: "/",
+    secure: isSecure,
+    sameSite: "lax" as const,
+  };
+  response.cookies.set("bugsnap_session", "", { ...baseOpts, httpOnly: true });
+  response.cookies.set("bugsnap_csrf", "", { ...baseOpts, httpOnly: false });
+  response.cookies.set("bugsnap_token", "", { ...baseOpts, httpOnly: true });
 }
 
 export function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const token =
-    request.cookies.get("bugsnap_session")?.value ??
-    request.cookies.get("bugsnap_token")?.value;
+    request.cookies.get("bugsnap_session")?.value ||
+    request.cookies.get("bugsnap_token")?.value ||
+    "";
+  const hasAnyAuthCookie =
+    request.cookies.has("bugsnap_session") ||
+    request.cookies.has("bugsnap_token") ||
+    request.cookies.has("bugsnap_csrf");
   const hasValidSession = Boolean(
     token && isJwtStructurallyValidAndUnexpired(token)
   );
@@ -36,14 +38,22 @@ export function middleware(request: NextRequest) {
     if (hasValidSession && searchParams.get("view") !== "home") {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
-    return NextResponse.next();
+    const response = NextResponse.next();
+    if (!hasValidSession && hasAnyAuthCookie) {
+      clearAuthCookies(response, request);
+    }
+    return response;
   }
 
   if (pathname === "/login" || pathname === "/signup") {
     if (hasValidSession && searchParams.get("reason") !== "expired") {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
-    return NextResponse.next();
+    const response = NextResponse.next();
+    if (!hasValidSession && hasAnyAuthCookie) {
+      clearAuthCookies(response, request);
+    }
+    return response;
   }
 
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
@@ -58,9 +68,8 @@ export function middleware(request: NextRequest) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     const response = NextResponse.redirect(loginUrl);
-    if (token) {
-      response.cookies.delete("bugsnap_session");
-      response.cookies.delete("bugsnap_token");
+    if (hasAnyAuthCookie) {
+      clearAuthCookies(response, request);
     }
     return response;
   }

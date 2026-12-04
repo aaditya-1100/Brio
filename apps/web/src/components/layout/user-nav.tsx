@@ -19,15 +19,20 @@ import type { User } from "@/lib/types";
 export function UserNav({ user }: { user: User | null }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+
+  if (!user) {
+    return null;
+  }
+
   const initials =
-    user?.full_name
+    user.full_name
       ?.split(" ")
+      .filter(Boolean)
       .map((n) => n[0])
       .join("")
       .toUpperCase()
       .slice(0, 2) ||
-    user?.email?.slice(0, 2).toUpperCase() ||
-    "BS";
+    user.email.slice(0, 2).toUpperCase();
 
   async function handleLogout() {
     if (signingOut) return;

@@ -14,7 +14,7 @@ export default function AuthLayout({
       />
 
       <header className="relative z-10 flex h-14 w-full items-center px-4 sm:px-8">
-        <Link href="/" className="flex items-center">
+        <Link href="/?view=home" prefetch={false} className="flex items-center">
           <Logo size={24} className="gap-2.5" />
         </Link>
       </header>

@@ -4,6 +4,7 @@ import { Logo } from "@/components/ui/logo";
 
 import { Button } from "@/components/ui/button";
 import { ExtensionDownloadModal } from "@/components/marketing/extension-download-modal";
+import { isJwtStructurallyValidAndUnexpired } from "@/lib/auth-cookie";
 
 export default async function MarketingLayout({
   children,
@@ -11,9 +12,12 @@ export default async function MarketingLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = await cookies();
+  const sessionToken =
+    cookieStore.get("bugsnap_session")?.value ||
+    cookieStore.get("bugsnap_token")?.value ||
+    "";
   const isSignedIn = Boolean(
-    cookieStore.get("bugsnap_session")?.value ??
-      cookieStore.get("bugsnap_token")?.value
+    sessionToken && isJwtStructurallyValidAndUnexpired(sessionToken)
   );
 
   return (

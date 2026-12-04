@@ -8,8 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
-
 import { ApiError, api } from "@/lib/api";
 import type { Project, User, Workspace } from "@/lib/types";
 
@@ -40,7 +38,6 @@ export function DashboardProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [projectsByWorkspace, setProjectsByWorkspace] = useState<
@@ -86,28 +83,40 @@ export function DashboardProvider({
     Promise.all([api.getMe(), api.getWorkspaces()])
       .then(([me, ws]) => {
         if (!active) return;
-        setUser(me);
-        setWorkspaces(ws);
-      })
-      .catch((err) => {
-        if (active && err instanceof ApiError && err.status === 401) {
+        if (!me) {
           void api
             .logout()
             .catch(() => {})
             .finally(() => {
               if (active) {
-                router.replace("/login?reason=expired");
+                window.location.assign("/login");
               }
             });
+          return;
         }
+        setUser(me);
+        setWorkspaces(ws);
+        setLoading(false);
       })
-      .finally(() => {
-        if (active) setLoading(false);
+      .catch((err) => {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 401) {
+          void api
+            .logout()
+            .catch(() => {})
+            .finally(() => {
+              if (active) {
+                window.location.assign("/login");
+              }
+            });
+          return;
+        }
+        setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [router]);
+  }, []);
 
   return (
     <DashboardContext.Provider
