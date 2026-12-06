@@ -51,7 +51,10 @@ from app.services.auth_service import (
     verify_password,
 )
 from app.services.crypto_service import decrypt_token
-from app.services.email_service import send_password_reset_email
+import logging
+from app.services.email_service import send_password_reset_email, send_welcome_email
+
+logger = logging.getLogger(__name__)
 from app.services.storage_service import delete_stored_object
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -165,6 +168,10 @@ async def register(
     )
     token = create_access_token(user.id, user.email, user.token_version)
     _set_auth_cookies(response, request, token)
+    try:
+        await send_welcome_email(user.email, user.full_name)
+    except Exception as exc:
+        logger.warning("Failed to send welcome email to %s: %s", user.email, exc)
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
 
 

@@ -1,8 +1,9 @@
+import os
 from dotenv import load_dotenv
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv(override=True)
+load_dotenv(override=os.environ.get("BUGSNAP_TESTING") != "1")
 
 _DEFAULT_DEV_SECRET = "dev-secret-key-change-in-production"
 
@@ -15,6 +16,7 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_RECORDINGS_BUCKET: str = "bugsnap-recordings"
     SECRET_KEY: str = _DEFAULT_DEV_SECRET
     ENCRYPTION_KEY: str = ""
     ALGORITHM: str = "HS256"
@@ -30,7 +32,9 @@ class Settings(BaseSettings):
     BREVO_API_KEY: str = ""
     EMAIL_FROM: str = ""
     EMAIL_FROM_NAME: str = "BugSnap"
+    EMAIL_REPLY_TO: str = ""
     FRONTEND_URL: str = "https://bugsnap-flow.vercel.app"
+    BACKEND_URL: str = "https://bugsnap-api-sandy.vercel.app"
 
     @field_validator("GITHUB_REDIRECT_URI", mode="before")
     @classmethod
