@@ -7,6 +7,7 @@ const cspDirectives = [
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${apiUrl} https://*.supabase.co`,
+  `media-src 'self' https://*.supabase.co blob: data: ${apiUrl}`,
   `connect-src 'self' ${apiUrl} https://*.supabase.co`,
   "font-src 'self' data:",
   "object-src 'none'",

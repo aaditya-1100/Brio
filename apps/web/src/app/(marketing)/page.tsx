@@ -195,15 +195,7 @@ export default function LandingPage() {
             From bug spotted to bug understood.
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl rounded-lg border border-border bg-card/60 px-4 py-3 text-pretty text-sm leading-relaxed text-foreground/90 sm:mt-5 sm:text-[15px]">
-            <strong>Brio</strong> is a free Chrome extension and web workspace
-            that captures annotated screenshots, browser tab video recordings,
-            console logs, and network telemetry. It packages everything with AI
-            reproduction steps and turns browser bugs into 1-click GitHub
-            Issues.
-          </p>
-
-          <p className="mx-auto mt-3 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
+          <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">
             Built for indie developers, small engineering teams, and student
             builders who want fast GitHub-native bug reporting without heavy QA
             suites.
