@@ -90,12 +90,13 @@ export default async function MarketingLayout({
               <div className="flex items-center gap-2">
                 <Logo size={20} />
                 <span className="text-[13px] font-semibold text-foreground">
-                  BugSnap
+                  Brio
                 </span>
               </div>
               <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-                From bug spotted to bug understood. Lightweight visual bug
-                reporting for indie developers, small teams, and agencies.
+                Free Chrome bug reporter and web workspace for developers &amp;
+                student teams. Capture screenshots, tab video, console logs, and
+                network telemetry into 1-click GitHub Issues.
               </p>
             </div>
 
@@ -116,6 +117,30 @@ export default async function MarketingLayout({
                     className="transition-colors hover:text-foreground"
                   >
                     Privacy &amp; Redaction
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/vs/jam"
+                    className="transition-colors hover:text-foreground"
+                  >
+                    Brio vs Jam.dev
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/github-bug-reporter"
+                    className="transition-colors hover:text-foreground"
+                  >
+                    GitHub Bug Reporter
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/free-chrome-bug-recorder"
+                    className="transition-colors hover:text-foreground"
+                  >
+                    Chrome Bug Recorder
                   </Link>
                 </li>
                 <li>
@@ -189,7 +214,7 @@ export default async function MarketingLayout({
           </div>
 
           <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
-            <p>&copy; {new Date().getFullYear()} BugSnap. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} Brio. All rights reserved.</p>
             <p>Built for developers who ship.</p>
           </div>
         </div>

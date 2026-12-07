@@ -93,8 +93,8 @@ export function SuccessCard({
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
         {mediaType === "video"
-          ? "Your video recording and debug logs are saved to BugSnap."
-          : "Your screenshot and context are saved to BugSnap."}
+          ? "Your video recording and debug logs are saved to Brio."
+          : "Your screenshot and context are saved to Brio."}
       </p>
 
       <div className="mt-2.5 flex justify-center">

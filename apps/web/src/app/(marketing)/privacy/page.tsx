@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — BugSnap",
-  description: "How BugSnap collects, uses, protects, and deletes your data.",
+  title: "Privacy Policy",
+  description: "How Brio collects, uses, protects, and deletes your data.",
   alternates: {
     canonical: "/privacy",
   },
   openGraph: {
-    title: "Privacy Policy — BugSnap",
-    description: "How BugSnap collects, uses, protects, and deletes your data.",
-    url: "https://bugsnap-flow.vercel.app/privacy",
-    siteName: "BugSnap",
+    title: "Privacy Policy | Brio",
+    description: "How Brio collects, uses, protects, and deletes your data.",
+    url: "/privacy",
+    siteName: "Brio",
     type: "website",
   },
 };
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
             2. Privacy Controls &amp; Client-Side Redaction
           </h2>
           <p>
-            The BugSnap Chrome extension captures tabs only on explicit user
+            The Brio Chrome extension captures tabs only on explicit user
             action (
             <code className="rounded bg-secondary px-1 py-0.5 font-mono text-[11px] text-foreground">
               activeTab
@@ -81,7 +81,7 @@ export default function PrivacyPage() {
             3. Subprocessors &amp; Third-Party Services
           </h2>
           <p>
-            BugSnap uses Supabase (PostgreSQL &amp; private object storage),
+            Brio uses Supabase (PostgreSQL &amp; private object storage),
             Vercel (application hosting), Google Gemini (only when you trigger
             AI bug report generation), and GitHub (only when you export an
             issue).

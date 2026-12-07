@@ -193,7 +193,7 @@ export default function SignupPage() {
               />
               <span className="leading-relaxed text-muted-foreground">
                 I agree to receive product updates, announcements and occasional
-                marketing emails from Bugsnap.{" "}
+                marketing emails from Brio.{" "}
                 <Link
                   href="/privacy#marketing"
                   target="_blank"

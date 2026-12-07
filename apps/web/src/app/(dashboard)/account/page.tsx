@@ -221,7 +221,7 @@ export default function AccountSettingsPage() {
         <CardHeader>
           <CardTitle>Profile</CardTitle>
           <CardDescription>
-            Your name and email associated with BugSnap.
+            Your name and email associated with Brio.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -262,7 +262,7 @@ export default function AccountSettingsPage() {
         <CardHeader>
           <CardTitle>Communication &amp; Marketing Preferences</CardTitle>
           <CardDescription>
-            Control whether BugSnap may send you product updates and marketing
+            Control whether Brio may send you product updates and marketing
             emails. Essential security and transactional emails are always sent
             when needed.
           </CardDescription>
@@ -377,7 +377,7 @@ export default function AccountSettingsPage() {
             Danger Zone
           </CardTitle>
           <CardDescription>
-            Permanently delete your BugSnap account and all owned data.
+            Permanently delete your Brio account and all owned data.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">

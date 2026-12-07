@@ -87,7 +87,7 @@ export function ExtensionDownloadModal({
       <DialogContent className="surface-elevated max-w-md border-border bg-card text-foreground">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold tracking-tight">
-            Install BugSnap Extension
+            Install Brio Extension
           </DialogTitle>
           <DialogDescription className="text-[13px] text-muted-foreground">
             Load the unpacked Manifest V3 extension in under 60 seconds.

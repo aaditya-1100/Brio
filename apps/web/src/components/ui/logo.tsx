@@ -18,7 +18,7 @@ export function Logo({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo-icon.png"
-        alt="BugSnap"
+        alt="Brio"
         width={size}
         height={size}
         style={{ width: size, height: size }}
@@ -31,7 +31,7 @@ export function Logo({
             wordmarkClassName
           )}
         >
-          BugSnap
+          Brio
         </span>
       ) : null}
     </span>

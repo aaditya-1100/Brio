@@ -271,7 +271,7 @@ export default function EditorApp() {
             setToken(null);
           }
           setError(
-            "Session expired. Please sign in from the BugSnap side panel."
+            "Session expired. Please sign in from the Brio side panel."
           );
         }
       }
@@ -532,7 +532,7 @@ export default function EditorApp() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-[13px] text-muted-foreground">
-        Loading BugSnap Editor…
+        Loading Brio Editor…
       </div>
     );
   }
@@ -548,8 +548,8 @@ export default function EditorApp() {
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {isVideoReviewMode
-              ? "Open the BugSnap side panel and record a tab first."
-              : "Open the BugSnap side panel and capture or snip a page first."}
+              ? "Open the Brio side panel and record a tab first."
+              : "Open the Brio side panel and capture or snip a page first."}
           </p>
         </div>
       </div>
@@ -582,13 +582,13 @@ export default function EditorApp() {
         <div className="flex items-center gap-2">
           <img
             src="/logo-icon.png"
-            alt="BugSnap"
+            alt="Brio"
             width={22}
             height={22}
             className="h-[22px] w-[22px] shrink-0 object-contain invert dark:invert-0"
           />
           <span className="text-[13px] font-semibold tracking-tight text-foreground">
-            BugSnap
+            Brio
           </span>
           <span className="font-mono text-[11px] text-muted-foreground">
             {isVideoReviewMode ? "/ video review" : "/ editor"}
@@ -778,7 +778,7 @@ export default function EditorApp() {
                 Bug Details
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Add context before sending to your BugSnap workspace.
+                Add context before sending to your Brio workspace.
               </p>
             </div>
 

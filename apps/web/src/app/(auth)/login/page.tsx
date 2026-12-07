@@ -57,7 +57,7 @@ export default function LoginPage() {
     <Card className="surface-elevated border-border">
       <CardHeader className="space-y-1 p-5 pb-4">
         <CardTitle className="text-base font-medium tracking-tight text-foreground">
-          Sign in to BugSnap
+          Sign in to Brio
         </CardTitle>
         <CardDescription className="text-[13px] text-muted-foreground">
           Enter your email and password to access your workspaces.

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "BugSnap",
+  "name": "Brio — Dev Bug Reporter",
   "version": "0.1.0",
-  "description": "Capture, annotate, redact, and report website bugs to GitHub in under two minutes.",
+  "description": "Capture annotated screenshots, tab video, console logs, and network requests into 1-click GitHub Issues.",
   "permissions": [
     "activeTab",
     "sidePanel",
@@ -19,7 +19,7 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "Open BugSnap",
+    "default_title": "Open Brio",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

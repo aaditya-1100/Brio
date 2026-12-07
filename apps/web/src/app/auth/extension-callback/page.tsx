@@ -25,13 +25,13 @@ export default function ExtensionCallbackPage() {
       <Card className="surface-elevated w-full max-w-sm border-border">
         <CardHeader className="space-y-1 p-5 pb-3">
           <CardTitle className="text-base font-medium tracking-tight text-foreground">
-            {error ? "Sign-in failed" : "Signed in to BugSnap"}
+            {error ? "Sign-in failed" : "Signed in to Brio"}
           </CardTitle>
         </CardHeader>
         <CardContent className="px-5 pb-5 pt-0 text-[13px] text-muted-foreground">
           {error
             ? error
-            : "Signed in to BugSnap — you can close this tab."}
+            : "Signed in to Brio — you can close this tab."}
         </CardContent>
       </Card>
     </div>

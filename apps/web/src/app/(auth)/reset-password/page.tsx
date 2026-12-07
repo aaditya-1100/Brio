@@ -66,7 +66,7 @@ function ResetPasswordForm() {
           Set a new password
         </CardTitle>
         <CardDescription className="text-[13px] text-muted-foreground">
-          Choose a strong password for your BugSnap account.
+          Choose a strong password for your Brio account.
         </CardDescription>
       </CardHeader>
       {success ? (

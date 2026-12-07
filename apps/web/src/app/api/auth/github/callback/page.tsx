@@ -48,7 +48,7 @@ function GitHubCallbackInner() {
             </div>
           ) : (
             <p className="text-[13px] text-muted-foreground">
-              Connecting GitHub to your BugSnap workspace…
+              Connecting GitHub to your Brio workspace…
             </p>
           )}
         </CardContent>

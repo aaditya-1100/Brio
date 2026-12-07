@@ -14,6 +14,115 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { ExtensionDownloadModal } from "@/components/marketing/extension-download-modal";
+import {
+  ComparisonTable,
+  FaqSection,
+  type ComparisonRow,
+} from "@/components/marketing/geo-sections";
+import { JsonLd, type FaqItem } from "@/components/seo/json-ld";
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://bugsnap-flow.vercel.app";
+
+const SOFTWARE_APP_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Brio",
+  alternateName: "Brio Bug Reporter",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Chrome, Web",
+  url: SITE_URL,
+  description:
+    "Free Chrome extension and web workspace for developers and student teams to capture annotated screenshots, browser tab video, console logs, and network requests into 1-click GitHub Issues.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  featureList: [
+    "Annotated full-tab and region screenshots",
+    "Client-side PII redaction and pixelation before upload",
+    "Browser tab video recording with console and network telemetry",
+    "AI-structured bug report generation",
+    "1-click GitHub Issue creation directly from the Chrome sidepanel",
+  ],
+};
+
+const ORGANIZATION_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Brio",
+  url: SITE_URL,
+  logo: `${SITE_URL}/icon-512.png`,
+};
+
+const WEBSITE_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Brio",
+  url: SITE_URL,
+};
+
+const HOMEPAGE_COMPARISON_ROWS: ComparisonRow[] = [
+  {
+    feature: "Price & free tier",
+    brio: "Free ($0, no per-seat paywall)",
+    competitorA: "Limited free tier; paid plans from $14+/user/mo",
+    competitorB: "Loom free tier capped at 5 min / 25 videos",
+  },
+  {
+    feature: "1-click GitHub Issues",
+    brio: "Native in Chrome sidepanel",
+    competitorA: "Requires workspace sync / paid tier for full flow",
+    competitorB: "Manual copy-paste into GitHub",
+  },
+  {
+    feature: "Console & network telemetry",
+    brio: "Automatic errors, console logs & network requests",
+    competitorA: "Automatic console & network logs",
+    competitorB: "None (video/image only)",
+  },
+  {
+    feature: "Screenshot & video capture",
+    brio: "Annotated screenshots + tab video + local redaction",
+    competitorA: "Screenshots, tab video & instant replay",
+    competitorB: "Video + separate OS screenshot tool",
+  },
+  {
+    feature: "Setup time",
+    brio: "Under 60 seconds (Chrome + GitHub OAuth)",
+    competitorA: "2–5 minutes + team seat onboarding",
+    competitorB: "Multiple tools to stitch together",
+  },
+];
+
+const HOMEPAGE_FAQS: FaqItem[] = [
+  {
+    question: "How much does Brio cost?",
+    answer:
+      "Brio is free to use for individual developers, indie teams, and student projects, with no per-seat paywall for capturing screenshots, tab video, console logs, or exporting 1-click GitHub Issues.",
+  },
+  {
+    question: "How do I install the Brio Chrome extension?",
+    answer:
+      "Click Download extension on the homepage, unzip the release archive, open chrome://extensions with Developer mode enabled, and click Load unpacked to add Brio to Chrome, Brave, or Arc in under 60 seconds.",
+  },
+  {
+    question: "What debug telemetry does Brio capture automatically?",
+    answer:
+      "When you trigger a screenshot or tab recording, Brio attaches JavaScript console errors, console logs, network request metadata, viewport dimensions, browser version, and page URL alongside your media.",
+  },
+  {
+    question: "How does 1-click GitHub Issues export work?",
+    answer:
+      "Connect your GitHub account once via OAuth in your Brio workspace. After capturing a bug in the Chrome sidepanel, toggle GitHub export, pick your repository, and Brio creates a formatted GitHub Issue with your screenshot, video link, reproduction steps, and logs.",
+  },
+  {
+    question: "How does Brio protect sensitive user data?",
+    answer:
+      "Brio captures only on explicit user action via activeTab permissions, never runs silent background session replay, and lets you pixelate emails, API keys, or tokens locally in your browser canvas before anything is uploaded.",
+  },
+];
 
 const WORKFLOW_STEPS = [
   {
@@ -66,6 +175,9 @@ const PRIVACY_PILLARS = [
 export default function LandingPage() {
   return (
     <div className="relative overflow-x-hidden">
+      <JsonLd data={SOFTWARE_APP_SCHEMA} />
+      <JsonLd data={ORGANIZATION_SCHEMA} />
+      <JsonLd data={WEBSITE_SCHEMA} />
       {/* Subtle Linear-style indigo top atmospheric glow */}
       <div
         aria-hidden="true"
@@ -83,10 +195,18 @@ export default function LandingPage() {
             From bug spotted to bug understood.
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-base lg:text-[17px]">
-            Capture, annotate, generate an AI report, and create the GitHub
-            Issue directly from the Chromium extension without switching tabs—with
-            a web dashboard for history, team triage, and share links.
+          <p className="mx-auto mt-4 max-w-2xl rounded-lg border border-border bg-card/60 px-4 py-3 text-pretty text-sm leading-relaxed text-foreground/90 sm:mt-5 sm:text-[15px]">
+            <strong>Brio</strong> is a free Chrome extension and web workspace
+            that captures annotated screenshots, browser tab video recordings,
+            console logs, and network telemetry. It packages everything with AI
+            reproduction steps and turns browser bugs into 1-click GitHub
+            Issues.
+          </p>
+
+          <p className="mx-auto mt-3 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Built for indie developers, small engineering teams, and student
+            builders who want fast GitHub-native bug reporting without heavy QA
+            suites.
           </p>
 
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-8 sm:flex-row">
@@ -111,7 +231,7 @@ export default function LandingPage() {
         </section>
 
         {/* Product Preview Frame */}
-        <section aria-label="BugSnap product preview" className="mt-10 sm:mt-16">
+        <section aria-label="Brio product preview" className="mt-10 sm:mt-16">
           <div className="surface-elevated overflow-hidden rounded-xl border border-border transition-colors duration-300 hover:border-white/[0.16]">
             {/* Window Chrome */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/80 px-4 py-2.5">
@@ -122,7 +242,7 @@ export default function LandingPage() {
               </div>
 
               <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
-                <span>bugsnap.app</span>
+                <span>brio.app</span>
                 <span className="text-white/20">/</span>
                 <span>reports</span>
                 <span className="text-white/20">/</span>
@@ -301,7 +421,8 @@ export default function LandingPage() {
           <div className="mb-6 flex flex-col justify-between gap-2 sm:mb-8 sm:flex-row sm:items-end">
             <div>
               <h2 className="text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                Three steps from bug to GitHub Issue
+                How do I capture browser bugs with console and network logs for
+                GitHub Issues?
               </h2>
               <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
                 No background session replay tax. No tab-switching overhead.
@@ -373,6 +494,61 @@ export default function LandingPage() {
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        {/* Structured Comparison Table */}
+        <ComparisonTable
+          heading="Why choose Brio over paid QA suites for indie devs and student teams?"
+          subheading="Compare Brio against Jam.dev and manual Loom + screenshot workflows across cost, GitHub integration, and telemetry."
+          headers={[
+            "Capability",
+            "Brio",
+            "Jam.dev",
+            "Loom + Manual Screenshots",
+          ]}
+          rows={HOMEPAGE_COMPARISON_ROWS}
+        />
+
+        {/* Visible FAQ Section + FAQPage JSON-LD */}
+        <FaqSection faqs={HOMEPAGE_FAQS} />
+
+        {/* Internal Links to Intent Guides */}
+        <section aria-label="Explore Brio workflows" className="mt-12 sm:mt-16">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Link
+              href="/vs/jam"
+              className="surface-elevated group rounded-xl border border-border p-4 transition-colors hover:border-white/[0.16]"
+            >
+              <div className="text-[13px] font-medium text-foreground group-hover:text-white">
+                Brio vs Jam.dev →
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Free GitHub-native alternative to paid QA suites.
+              </p>
+            </Link>
+            <Link
+              href="/github-bug-reporter"
+              className="surface-elevated group rounded-xl border border-border p-4 transition-colors hover:border-white/[0.16]"
+            >
+              <div className="text-[13px] font-medium text-foreground group-hover:text-white">
+                GitHub Bug Reporter →
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Create GitHub Issues from Chrome with console logs.
+              </p>
+            </Link>
+            <Link
+              href="/free-chrome-bug-recorder"
+              className="surface-elevated group rounded-xl border border-border p-4 transition-colors hover:border-white/[0.16]"
+            >
+              <div className="text-[13px] font-medium text-foreground group-hover:text-white">
+                Free Chrome Bug Recorder →
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Record tab video with console &amp; network telemetry.
+              </p>
+            </Link>
           </div>
         </section>
       </div>

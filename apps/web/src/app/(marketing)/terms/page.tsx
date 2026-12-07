@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — BugSnap",
-  description: "Terms of Service governing your use of BugSnap.",
+  title: "Terms of Service",
+  description: "Terms of Service governing your use of Brio.",
   alternates: {
     canonical: "/terms",
   },
   openGraph: {
-    title: "Terms of Service — BugSnap",
-    description: "Terms of Service governing your use of BugSnap.",
-    url: "https://bugsnap-flow.vercel.app/terms",
-    siteName: "BugSnap",
+    title: "Terms of Service | Brio",
+    description: "Terms of Service governing your use of Brio.",
+    url: "/terms",
+    siteName: "Brio",
     type: "website",
   },
 };
@@ -35,7 +35,7 @@ export default function TermsPage() {
             1. Acceptance of Terms
           </h2>
           <p>
-            By creating a BugSnap account or using the BugSnap web application,
+            By creating a Brio account or using the Brio web application,
             API, or Chrome extension, you agree to be bound by these Terms of
             Service and our{" "}
             <Link
@@ -66,7 +66,7 @@ export default function TermsPage() {
           </h2>
           <p>
             You retain ownership of the bug reports, screenshots, annotations,
-            comments, and metadata you upload to BugSnap. You grant BugSnap a
+            comments, and metadata you upload to Brio. You grant Brio a
             limited license to host, process, and display that content solely to
             provide and improve the service (including optional AI-assisted
             report structuring and GitHub issue export when initiated by you).
@@ -79,7 +79,7 @@ export default function TermsPage() {
           </h2>
           <p>
             You agree not to upload malicious payloads, attempt unauthorized
-            access to other workspaces, bypass rate limits, or use BugSnap to
+            access to other workspaces, bypass rate limits, or use Brio to
             store or distribute unlawful content or unredacted sensitive
             credentials belonging to third parties without authorization.
           </p>
@@ -107,8 +107,8 @@ export default function TermsPage() {
             6. Disclaimer &amp; Limitation of Liability
           </h2>
           <p>
-            BugSnap is provided &ldquo;as is&rdquo; without warranties of any
-            kind. To the maximum extent permitted by law, BugSnap shall not be
+            Brio is provided &ldquo;as is&rdquo; without warranties of any
+            kind. To the maximum extent permitted by law, Brio shall not be
             liable for indirect, incidental, or consequential damages arising
             from your use of the service.
           </p>

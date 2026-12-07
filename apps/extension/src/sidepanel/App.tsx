@@ -450,7 +450,7 @@ export default function App() {
       setAuthError(
         err instanceof ExtensionApiError
           ? err.message
-          : `Cannot reach BugSnap API at ${apiUrl}. Make sure the backend server is running.`
+          : `Cannot reach Brio API at ${apiUrl}. Make sure the backend server is running.`
       );
     } finally {
       setAuthLoading(false);
@@ -1031,13 +1031,13 @@ export default function App() {
         <div className="flex items-center gap-2">
           <img
             src="/logo-icon.png"
-            alt="BugSnap"
+            alt="Brio"
             width={22}
             height={22}
             className="h-[22px] w-[22px] shrink-0 object-contain invert dark:invert-0"
           />
           <span className="text-[13px] font-semibold tracking-tight text-foreground">
-            BugSnap
+            Brio
           </span>
         </div>
         {userEmail && view !== "login" ? (
@@ -1056,7 +1056,7 @@ export default function App() {
       <div className="flex flex-1 flex-col p-3.5">
         {view === "loading" ? (
           <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
-            Loading BugSnap…
+            Loading Brio…
           </div>
         ) : null}
 
@@ -1068,12 +1068,12 @@ export default function App() {
             <div>
               <h1 className="text-[13px] font-medium text-foreground">
                 {authMode === "login"
-                  ? "Sign in to BugSnap"
-                  : "Create BugSnap account"}
+                  ? "Sign in to Brio"
+                  : "Create Brio account"}
               </h1>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {authMode === "login"
-                  ? "Connect the extension to your BugSnap account."
+                  ? "Connect the extension to your Brio account."
                   : "Sign up and start capturing bugs in seconds."}
               </p>
             </div>
@@ -1228,7 +1228,7 @@ export default function App() {
                     />
                     <span>
                       I agree to receive product updates, announcements and
-                      occasional marketing emails from Bugsnap.
+                      occasional marketing emails from Brio.
                     </span>
                   </label>
                 </div>
@@ -1279,7 +1279,7 @@ export default function App() {
             <p className="text-center text-xs text-muted-foreground">
               {authMode === "login" ? (
                 <>
-                  New to BugSnap?{" "}
+                  New to Brio?{" "}
                   <button
                     type="button"
                     onClick={() => {
@@ -1865,7 +1865,7 @@ export default function App() {
                   rel="noreferrer"
                   className="text-foreground underline underline-offset-2 hover:text-white"
                 >
-                  Open saved BugSnap report
+                  Open saved Brio report
                 </a>
                 <button
                   type="button"

@@ -1,14 +1,17 @@
 import type { MetadataRoute } from "next";
 
+const BASE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://bugsnap-flow.vercel.app";
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/workspaces/", "/api/", "/share/"],
+        disallow: ["/dashboard", "/workspaces", "/auth/", "/api/", "/share/"],
       },
     ],
-    sitemap: "https://bugsnap-flow.vercel.app/sitemap.xml",
+    sitemap: `${BASE_URL}/sitemap.xml`,
   };
 }

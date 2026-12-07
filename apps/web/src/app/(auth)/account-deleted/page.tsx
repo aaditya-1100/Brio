@@ -22,7 +22,7 @@ export default function AccountDeletedPage() {
           Account deleted
         </CardTitle>
         <CardDescription className="text-[13px] text-muted-foreground">
-          Your BugSnap account deletion request has been completed.
+          Your Brio account deletion request has been completed.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2.5 px-5 pb-4 text-center text-xs leading-relaxed text-muted-foreground">
@@ -33,7 +33,7 @@ export default function AccountDeletedPage() {
         </p>
         <p>
           You can no longer sign in with the deleted account. If you wish to use
-          BugSnap again in the future, you will need to create a new account.
+          Brio again in the future, you will need to create a new account.
         </p>
       </CardContent>
       <CardFooter className="flex flex-col gap-2 px-5 pb-5 pt-1">

@@ -58,7 +58,7 @@ export function ReportOptions({
                 : "border border-transparent text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            BugSnap Only
+            Brio Only
           </button>
           <button
             type="button"
@@ -69,7 +69,7 @@ export function ReportOptions({
                 : "border border-transparent text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            BugSnap + GitHub
+            Brio + GitHub
           </button>
         </div>
       </div>

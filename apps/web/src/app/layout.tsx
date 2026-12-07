@@ -14,36 +14,44 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://bugsnap-flow.vercel.app";
+
+const DEFAULT_TITLE = "Brio — Free Chrome Bug Reporter for GitHub Issues";
+const DEFAULT_DESCRIPTION =
+  "Brio is a free Chrome extension and web dashboard for developers and student teams to capture annotated screenshots, browser tab video, console logs, and network requests into 1-click GitHub Issues.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://bugsnap-flow.vercel.app"),
-  title: "BugSnap — From bug spotted to bug understood",
-  description:
-    "Lightweight, privacy-conscious visual bug reporting. Capture screenshots, redact sensitive data, generate AI-structured reports, and export to GitHub Issues in under two minutes.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    template: "%s | Brio",
+  },
+  applicationName: "Brio",
+  description: DEFAULT_DESCRIPTION,
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "BugSnap — From bug spotted to bug understood",
-    description:
-      "Lightweight, privacy-conscious visual bug reporting. Capture screenshots, redact sensitive data, generate AI-structured reports, and export to GitHub Issues in under two minutes.",
-    url: "https://bugsnap-flow.vercel.app",
-    siteName: "BugSnap",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    siteName: "Brio",
     type: "website",
     images: [
       {
-        url: "https://bugsnap-flow.vercel.app/og-image.png",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "BugSnap — From bug spotted to bug understood",
+        alt: DEFAULT_TITLE,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BugSnap — From bug spotted to bug understood",
-    description:
-      "Lightweight, privacy-conscious visual bug reporting. Capture screenshots, redact sensitive data, generate AI-structured reports, and export to GitHub Issues in under two minutes.",
-    images: ["https://bugsnap-flow.vercel.app/og-image.png"],
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: ["/og-image.png"],
   },
   icons: {
     icon: [

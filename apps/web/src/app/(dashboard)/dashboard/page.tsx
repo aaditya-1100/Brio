@@ -146,11 +146,11 @@ export default function DashboardPage() {
             </div>
             <div>
               <div className="text-[13px] font-medium text-foreground">
-                BugSnap Capture Chrome Extension
+                Brio Capture Chrome Extension
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Capture screenshots or record tab videos with debug logs, then
-                send directly to BugSnap or GitHub.
+                send directly to Brio or GitHub.
               </p>
               <p className="mt-1 font-mono text-[11px] text-muted-foreground/80">
                 Load unpacked from GitHub · Sign in directly in the extension
