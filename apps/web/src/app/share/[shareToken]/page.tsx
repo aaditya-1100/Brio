@@ -163,7 +163,7 @@ export default function SharedReportPage() {
             rel="noreferrer"
             className="text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            Captured with BugSnap →
+            Captured with Brio →
           </a>
         </div>
       </footer>

@@ -15,7 +15,7 @@ async def test_send_welcome_email_posts_brevo_payload(monkeypatch):
     monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
     monkeypatch.setattr(settings, "BREVO_API_KEY", "test-brevo-key")
     monkeypatch.setattr(settings, "EMAIL_FROM", "noreply@bugsnap.dev")
-    monkeypatch.setattr(settings, "EMAIL_FROM_NAME", "BugSnap")
+    monkeypatch.setattr(settings, "EMAIL_FROM_NAME", "Brio")
     monkeypatch.setattr(settings, "EMAIL_REPLY_TO", "")
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://bugsnap-flow.vercel.app")
 
@@ -35,9 +35,9 @@ async def test_send_welcome_email_posts_brevo_payload(monkeypatch):
     assert call_args.args[0] == BREVO_SMTP_URL
 
     payload = call_args.kwargs["json"]
-    assert payload["sender"] == {"name": "BugSnap", "email": "noreply@bugsnap.dev"}
+    assert payload["sender"] == {"name": "Brio", "email": "noreply@bugsnap.dev"}
     assert payload["to"] == [{"email": "newuser@example.com"}]
-    assert payload["subject"] == "Welcome to BugSnap"
+    assert payload["subject"] == "Welcome to Brio"
     assert "Hi Alex," in payload["htmlContent"]
     assert "https://bugsnap-flow.vercel.app" in payload["htmlContent"]
     assert "https://github.com/aaditya-1100/Bugsnap/issues" in payload["htmlContent"]
@@ -53,7 +53,7 @@ async def test_send_welcome_email_escapes_html_and_sets_reply_to(monkeypatch):
     monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
     monkeypatch.setattr(settings, "BREVO_API_KEY", "test-brevo-key")
     monkeypatch.setattr(settings, "EMAIL_FROM", "noreply@bugsnap.dev")
-    monkeypatch.setattr(settings, "EMAIL_FROM_NAME", "BugSnap")
+    monkeypatch.setattr(settings, "EMAIL_FROM_NAME", "Brio")
     monkeypatch.setattr(settings, "EMAIL_REPLY_TO", "support@bugsnap.dev")
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://bugsnap-flow.vercel.app")
 

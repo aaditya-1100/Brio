@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     EMAIL_PROVIDER: str = "brevo"
     BREVO_API_KEY: str = ""
     EMAIL_FROM: str = ""
-    EMAIL_FROM_NAME: str = "BugSnap"
+    EMAIL_FROM_NAME: str = "Brio"
     EMAIL_REPLY_TO: str = ""
     FRONTEND_URL: str = "https://bugsnap-flow.vercel.app"
     BACKEND_URL: str = "https://bugsnap-api-sandy.vercel.app"

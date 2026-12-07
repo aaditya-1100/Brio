@@ -345,7 +345,7 @@ async def export_report_to_github(
                 att_links.append(f"- [{att.file_name}]({signed_url})")
             sections.append("### Evidence\n" + "\n".join(att_links))
 
-    sections.append("---\n*Reported with [BugSnap](https://bugsnap-flow.vercel.app)*")
+    sections.append("---\n*Reported with [Brio](https://bugsnap-flow.vercel.app)*")
     issue_body = "\n\n".join(sections)
 
     issue = await create_github_issue(

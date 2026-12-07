@@ -35,7 +35,7 @@ class ReportContext:
 
 
 class AIProvider(ABC):
-    """Provider-independent interface for BugSnap Intelligence."""
+    """Provider-independent interface for Brio Intelligence."""
 
     model_name: str
 
@@ -61,7 +61,7 @@ class GeminiProvider(AIProvider):
             )
 
         system_instruction = (
-            "You are BugSnap Intelligence, a technical bug-report-writing assistant. "
+            "You are Brio Intelligence, a technical bug-report-writing assistant. "
             "Your job is to turn user-supplied evidence into a clean, structured, developer-ready bug report.\n"
             "STRICT RULES:\n"
             "1. Distinguish observed facts from assumptions. Prefix any inferred expectation with '[Assumed] '.\n"

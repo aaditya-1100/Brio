@@ -87,7 +87,7 @@ async function ensureOffscreenDocument() {
   await chrome.offscreen.createDocument({
     url: "offscreen.html",
     reasons: [chrome.offscreen.Reason.USER_MEDIA],
-    justification: "Record silent active tab video for BugSnap bug report",
+    justification: "Record silent active tab video for Brio bug report",
   });
 }
 

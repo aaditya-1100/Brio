@@ -31,8 +31,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="BugSnap API",
-    description="Backend REST API for BugSnap visual bug reporting SaaS",
+    title="Brio API",
+    description="Backend REST API for Brio visual bug reporting SaaS",
     version="0.1.0",
     lifespan=lifespan,
 )

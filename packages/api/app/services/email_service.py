@@ -27,7 +27,7 @@ async def _send_brevo_email(
 
     payload = {
         "sender": {
-            "name": settings.EMAIL_FROM_NAME or "BugSnap",
+            "name": settings.EMAIL_FROM_NAME or "Brio",
             "email": settings.EMAIL_FROM,
         },
         "to": [{"email": to_email}],
@@ -56,14 +56,14 @@ async def send_password_reset_email(to_email: str, reset_url: str) -> None:
     """Send a password reset email via Brevo. Skips cleanly if unconfigured."""
     await _send_brevo_email(
         to_email=to_email,
-        subject="Reset your BugSnap password",
+        subject="Reset your Brio password",
         html_content=(
-            "<p>We received a request to reset your BugSnap password.</p>"
+            "<p>We received a request to reset your Brio password.</p>"
             f'<p><a href="{reset_url}">Reset your password</a></p>'
             "<p>This link expires in 30 minutes. If you did not request this, you can safely ignore this email.</p>"
         ),
         text_content=(
-            "We received a request to reset your BugSnap password.\n\n"
+            "We received a request to reset your Brio password.\n\n"
             f"Reset your password: {reset_url}\n\n"
             "This link expires in 30 minutes. If you did not request this, you can safely ignore this email."
         ),
@@ -79,23 +79,23 @@ async def send_welcome_email(to_email: str, user_name: str | None = None) -> Non
 
     await _send_brevo_email(
         to_email=to_email,
-        subject="Welcome to BugSnap",
+        subject="Welcome to Brio",
         html_content=(
             f"<p>Hi {escaped_greeting_name},</p>"
-            "<p>Welcome to <strong>BugSnap</strong>! We're glad to have you on board.</p>"
-            "<p>With BugSnap, you can capture annotated screenshots or tab recordings complete with "
+            "<p>Welcome to <strong>Brio</strong>! We're glad to have you on board.</p>"
+            "<p>With Brio, you can capture annotated screenshots or tab recordings complete with "
             "console and network telemetry, and turn them into clean, actionable GitHub issues in seconds.</p>"
-            f'<p><a href="{dashboard_url}">Open your BugSnap dashboard</a> to get started.</p>'
+            f'<p><a href="{dashboard_url}">Open your Brio dashboard</a> to get started.</p>'
             f'<p>Have feedback or spotted a bug? Reply directly to this email or <a href="{issues_url}">open an issue</a>—we\'d love to hear from you.</p>'
-            "<p>— The BugSnap Team</p>"
+            "<p>— The Brio Team</p>"
         ),
         text_content=(
             f"Hi {greeting_name},\n\n"
-            "Welcome to BugSnap! We're glad to have you on board.\n\n"
-            "With BugSnap, you can capture annotated screenshots or tab recordings complete with "
+            "Welcome to Brio! We're glad to have you on board.\n\n"
+            "With Brio, you can capture annotated screenshots or tab recordings complete with "
             "console and network telemetry, and turn them into clean, actionable GitHub issues in seconds.\n\n"
-            f"Open your BugSnap dashboard to get started: {dashboard_url}\n\n"
+            f"Open your Brio dashboard to get started: {dashboard_url}\n\n"
             f"Have feedback or spotted a bug? Reply directly to this email or open an issue ({issues_url})—we'd love to hear from you.\n\n"
-            "— The BugSnap Team"
+            "— The Brio Team"
         ),
     )

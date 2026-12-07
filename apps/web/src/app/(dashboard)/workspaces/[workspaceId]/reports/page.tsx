@@ -153,7 +153,7 @@ function ReportsListContent() {
         <EmptyState
           icon={Bug}
           title="No bug reports found"
-          description="Capture a screenshot with the BugSnap Chrome extension or adjust your filters."
+          description="Capture a screenshot with the Brio Chrome extension or adjust your filters."
         />
       ) : (
         <div className="surface-elevated divide-y divide-border overflow-hidden rounded-lg border border-border">

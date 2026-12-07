@@ -252,7 +252,7 @@ export default function WorkspaceSettingsPage() {
               className="flex items-center gap-2 rounded-md border border-border bg-secondary/70 px-3 py-2 text-xs text-foreground"
             >
               <Github className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span>GitHub connected — return to the BugSnap extension and click Refresh.</span>
+              <span>GitHub connected — return to the Brio extension and click Refresh.</span>
             </div>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
