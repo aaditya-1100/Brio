@@ -725,37 +725,42 @@ async def google_oauth_callback(
         except Exception as exc:
             logger.warning("Failed to send welcome email to %s: %s", user.email, exc)
 
-    token = create_access_token(user.id, user.email, user.token_version)
     base = settings.FRONTEND_URL.rstrip("/")
+    now = datetime.now(timezone.utc)
+    exp = now + timedelta(seconds=60)
+    jti = secrets.token_urlsafe(24)
+    exchange_purpose = "ext_exchange" if source == "extension" else "web_exchange"
+    exchange_payload = {
+        "purpose": exchange_purpose,
+        "jti": jti,
+        "sub": str(user.id),
+        "iat": now,
+        "exp": exp,
+    }
+    exchange_code = jwt.encode(
+        exchange_payload,
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM,
+    )
 
     if source == "extension":
-        now = datetime.now(timezone.utc)
-        exp = now + timedelta(seconds=60)
-        jti = secrets.token_urlsafe(24)
-        exchange_payload = {
-            "purpose": "ext_exchange",
-            "jti": jti,
-            "sub": str(user.id),
-            "iat": now,
-            "exp": exp,
-        }
-        exchange_code = jwt.encode(
-            exchange_payload,
-            settings.SECRET_KEY,
-            algorithm=settings.ALGORITHM,
-        )
         return _finish_redirect(
             RedirectResponse(url=f"{base}/auth/extension-callback?code={exchange_code}", status_code=302)
         )
 
-    redirect_res = RedirectResponse(url=f"{base}{safe_next}", status_code=302)
-    _set_auth_cookies(redirect_res, request, token)
-    return _finish_redirect(redirect_res)
+    next_param = quote(safe_next, safe="")
+    return _finish_redirect(
+        RedirectResponse(
+            url=f"{base}/auth/google-callback?code={exchange_code}&next={next_param}",
+            status_code=302,
+        )
+    )
 
 
 @router.post("/google/exchange", response_model=TokenResponse)
 async def google_oauth_exchange(
     body: GoogleExchangeRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
@@ -771,7 +776,7 @@ async def google_oauth_exchange(
     jti = payload.get("jti")
     sub = payload.get("sub")
     exp_ts = payload.get("exp")
-    if payload.get("purpose") != "ext_exchange" or not jti or not sub or not exp_ts:
+    if payload.get("purpose") not in ("ext_exchange", "web_exchange") or not jti or not sub or not exp_ts:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired exchange code",
@@ -808,6 +813,7 @@ async def google_oauth_exchange(
         )
 
     token = create_access_token(user.id, user.email, user.token_version)
+    _set_auth_cookies(response, request, token)
     return TokenResponse(
         access_token=token,
         user=UserResponse.model_validate(user),

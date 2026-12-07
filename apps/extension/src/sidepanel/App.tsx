@@ -1474,11 +1474,16 @@ export default function App() {
                     }
                     const tabUrl = tab.url || "";
                     if (
+                      !tabUrl ||
                       tabUrl.startsWith("chrome://") ||
+                      tabUrl.startsWith("chrome-error://") ||
                       tabUrl.startsWith("edge://") ||
-                      tabUrl.startsWith("chrome-extension://")
+                      tabUrl.startsWith("about:") ||
+                      tabUrl.startsWith("chrome-extension://") ||
+                      tabUrl.startsWith("https://chromewebstore.google.com") ||
+                      tabUrl.startsWith("https://chrome.google.com/webstore")
                     ) {
-                      setSubmitError("Cannot record browser internal pages. Switch to a regular website tab.");
+                      setSubmitError("Switch to a regular website tab to record");
                       return;
                     }
                     const prefs = await getSelectionPrefs();
@@ -1519,7 +1524,9 @@ export default function App() {
                           const stream = await navigator.mediaDevices.getDisplayMedia({
                             video: { displaySurface: "browser" } as MediaTrackConstraints,
                             audio: false,
-                          });
+                            preferCurrentTab: true,
+                            selfBrowserSurface: "include",
+                          } as DisplayMediaStreamOptions);
                           const mimeType =
                             ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) =>
                               MediaRecorder.isTypeSupported(t)
@@ -1759,11 +1766,10 @@ export default function App() {
                 }
               }}
               onConnectGithub={() => {
-                if (workspaceId) {
-                  chrome.tabs.create({
-                    url: `${WEB_APP_URL}/workspaces/${workspaceId}/settings`,
-                  });
-                }
+                const targetUrl = workspaceId
+                  ? `${WEB_APP_URL}/workspaces/${workspaceId}/settings`
+                  : `${WEB_APP_URL}/dashboard`;
+                chrome.tabs.create({ url: targetUrl });
               }}
               onRefreshGithub={() => {
                 void refreshGitHubStatus();
@@ -2048,11 +2054,10 @@ export default function App() {
                 }
               }}
               onConnectGithub={() => {
-                if (workspaceId) {
-                  chrome.tabs.create({
-                    url: `${WEB_APP_URL}/workspaces/${workspaceId}/settings`,
-                  });
-                }
+                const targetUrl = workspaceId
+                  ? `${WEB_APP_URL}/workspaces/${workspaceId}/settings`
+                  : `${WEB_APP_URL}/dashboard`;
+                chrome.tabs.create({ url: targetUrl });
               }}
               onRefreshGithub={() => {
                 void refreshGitHubStatus();

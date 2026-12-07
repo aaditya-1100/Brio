@@ -175,6 +175,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         return;
       }
 
+      // Clear any stale offscreen recorder state from an earlier aborted attempt.
+      try {
+        if (await chrome.offscreen.hasDocument?.()) {
+          await chrome.runtime.sendMessage({ type: "OFFSCREEN_DISCARD_RECORDING" }).catch(() => {});
+        }
+      } catch {
+        // Ignore if offscreen document is not active.
+      }
+
       const tabId = message.tabId as number;
       const streamId = await new Promise<string>((resolve, reject) => {
         chrome.tabCapture.getMediaStreamId({ targetTabId: tabId }, (id) => {

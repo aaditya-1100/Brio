@@ -85,9 +85,16 @@ async def test_google_oauth_new_user_web_cookies(client, db_session, monkeypatch
         )
 
     assert cb_res.status_code == 302
-    assert cb_res.headers["location"] == f"{settings.FRONTEND_URL.rstrip('/')}/dashboard"
-    assert cb_res.cookies.get("bugsnap_session")
-    assert cb_res.cookies.get("bugsnap_csrf")
+    loc = cb_res.headers["location"]
+    assert loc.startswith(f"{settings.FRONTEND_URL.rstrip('/')}/auth/google-callback?")
+    cb_qs = parse_qs(urlparse(loc).query)
+    assert cb_qs["next"] == ["/dashboard"]
+    exchange_code = cb_qs["code"][0]
+
+    ex_res = await client.post("/api/auth/google/exchange", json={"code": exchange_code})
+    assert ex_res.status_code == 200
+    assert ex_res.cookies.get("bugsnap_session")
+    assert ex_res.cookies.get("bugsnap_csrf")
 
     user = await get_user_by_email(db_session, "newgoogle@example.com")
     assert user is not None
