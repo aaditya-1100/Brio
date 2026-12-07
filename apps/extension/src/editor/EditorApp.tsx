@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ExternalLink, RefreshCw, Send, ShieldCheck, X } from "lucide-react";
+import {
+  ChevronDown,
+  ExternalLink,
+  Maximize2,
+  Pause,
+  Play,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 
 import {
   ExtensionApiError,
@@ -64,6 +76,12 @@ export default function EditorApp() {
   const [capture, setCapture] = useState<CaptureContext | null>(null);
   const [videoReview, setVideoReview] = useState<PendingVideoRecording | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [videoCurrentTime, setVideoCurrentTime] = useState(0);
+  const [videoDuration, setVideoDuration] = useState(0);
+  const [videoMuted, setVideoMuted] = useState(true);
+  const [videoError, setVideoError] = useState<string | null>(null);
   const [uploadedVideoUrls, setUploadedVideoUrls] = useState<{
     videoUrl: string;
     posterUrl: string;
@@ -595,15 +613,139 @@ export default function EditorApp() {
         <main className="flex min-h-0 flex-1 flex-col bg-background p-3.5 sm:p-4">
           {isVideoReviewMode && videoReview && videoPreviewUrl ? (
             <div className="flex h-full flex-col gap-3">
-              <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-border bg-black">
-                <video
-                  src={videoPreviewUrl}
-                  controls
-                  muted
-                  playsInline
-                  className="h-full max-h-[calc(100vh-140px)] w-full object-contain"
-                />
-              </div>
+              {(() => {
+                const effectiveDuration =
+                  Number.isFinite(videoDuration) && videoDuration > 0
+                    ? videoDuration
+                    : videoReview.durationMs > 0
+                      ? videoReview.durationMs / 1000
+                      : 0;
+                const toggleVideoPlay = () => {
+                  const v = videoRef.current;
+                  if (!v) return;
+                  if (v.paused) {
+                    setVideoError(null);
+                    v.play().catch((err: unknown) => {
+                      const msg = err instanceof Error ? err.message : "Playback failed";
+                      setVideoError(`Unable to play video: ${msg}`);
+                      setVideoPlaying(false);
+                    });
+                  } else {
+                    v.pause();
+                  }
+                };
+                return (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
+                    <div className="flex min-h-0 flex-1 items-center justify-center bg-black">
+                      <video
+                        ref={videoRef}
+                        src={videoPreviewUrl}
+                        muted={videoMuted}
+                        playsInline
+                        preload="auto"
+                        onClick={toggleVideoPlay}
+                        onPlay={() => {
+                          setVideoError(null);
+                          setVideoPlaying(true);
+                        }}
+                        onPause={() => setVideoPlaying(false)}
+                        onEnded={() => setVideoPlaying(false)}
+                        onLoadedMetadata={(e) => {
+                          const d = e.currentTarget.duration;
+                          if (Number.isFinite(d) && d > 0) setVideoDuration(d);
+                        }}
+                        onDurationChange={(e) => {
+                          const d = e.currentTarget.duration;
+                          if (Number.isFinite(d) && d > 0) setVideoDuration(d);
+                        }}
+                        onTimeUpdate={(e) => {
+                          const t = e.currentTarget.currentTime;
+                          if (Number.isFinite(t)) setVideoCurrentTime(t);
+                        }}
+                        onError={(e) => {
+                          const mediaErr = e.currentTarget.error;
+                          const code = mediaErr?.code ?? "unknown";
+                          const message = mediaErr?.message || "Failed to decode recording.";
+                          setVideoError(`Video error (code ${code}): ${message}`);
+                          setVideoPlaying(false);
+                        }}
+                        className="h-full max-h-[calc(100vh-200px)] w-full cursor-pointer object-contain"
+                      />
+                    </div>
+                    {videoError ? (
+                      <div className="border-t border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs text-red-400">
+                        {videoError}
+                      </div>
+                    ) : null}
+                    <div className="space-y-2 border-t border-border bg-card px-3.5 py-2.5">
+                      <input
+                        type="range"
+                        min={0}
+                        max={effectiveDuration > 0 ? effectiveDuration : 1}
+                        step={0.05}
+                        value={Math.min(
+                          videoCurrentTime,
+                          effectiveDuration > 0 ? effectiveDuration : 1
+                        )}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          if (!Number.isFinite(val)) return;
+                          if (videoRef.current) videoRef.current.currentTime = val;
+                          setVideoCurrentTime(val);
+                        }}
+                        className="h-1.5 w-full cursor-pointer accent-[#5E6AD2]"
+                        aria-label="Seek recording"
+                      />
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={toggleVideoPlay}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-secondary text-foreground hover:bg-secondary/80"
+                            aria-label={videoPlaying ? "Pause" : "Play"}
+                          >
+                            {videoPlaying ? (
+                              <Pause className="h-3.5 w-3.5" />
+                            ) : (
+                              <Play className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <span className="font-mono tabular-nums text-foreground">
+                            {formatDurationMmSs(videoCurrentTime * 1000)} /{" "}
+                            {formatDurationMmSs(effectiveDuration * 1000)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = !videoMuted;
+                              setVideoMuted(next);
+                              if (videoRef.current) videoRef.current.muted = next;
+                            }}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-secondary text-foreground hover:bg-secondary/80"
+                            aria-label={videoMuted ? "Unmute" : "Mute"}
+                          >
+                            {videoMuted ? (
+                              <VolumeX className="h-3.5 w-3.5" />
+                            ) : (
+                              <Volume2 className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => videoRef.current?.requestFullscreen?.()}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-secondary text-foreground hover:bg-secondary/80"
+                            aria-label="Fullscreen"
+                          >
+                            <Maximize2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
                 <span className="rounded border border-border bg-card px-2.5 py-1 text-foreground/90">
                   Duration: {formatDurationMmSs(videoReview.durationMs)}

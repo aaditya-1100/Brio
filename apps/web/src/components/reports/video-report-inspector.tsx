@@ -42,6 +42,14 @@ export function VideoReportInspector({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState((durationMs || 0) / 1000);
   const [playbackRate, setPlaybackRate] = useState<1 | 1.5 | 2>(1);
+  const [videoError, setVideoError] = useState<string | null>(null);
+
+  const effectiveDuration =
+    Number.isFinite(duration) && duration > 0
+      ? duration
+      : durationMs && durationMs > 0
+        ? durationMs / 1000
+        : 0;
 
   const [activeTab, setActiveTab] = useState<"console" | "network" | "steps">("console");
   const [consoleFilter, setConsoleFilter] = useState<"all" | "errors" | "warnings">("all");
@@ -66,7 +74,7 @@ export function VideoReportInspector({
   );
 
   const errorMarkers = useMemo(() => {
-    if (!duration || duration <= 0) return [];
+    if (!effectiveDuration || effectiveDuration <= 0) return [];
     const points: number[] = [];
     for (const c of consoleLogs) {
       if (["error", "pageerror", "unhandledrejection"].includes(c.level)) {
@@ -79,9 +87,9 @@ export function VideoReportInspector({
       }
     }
     return points
-      .map((sec) => Math.min(100, Math.max(0, (sec / duration) * 100)))
+      .map((sec) => Math.min(100, Math.max(0, (sec / effectiveDuration) * 100)))
       .slice(0, 60);
-  }, [consoleLogs, networkLogs, duration]);
+  }, [consoleLogs, networkLogs, effectiveDuration]);
 
   const filteredConsole = useMemo(() => {
     if (consoleFilter === "errors") {
@@ -102,18 +110,34 @@ export function VideoReportInspector({
     return networkLogs;
   }, [networkLogs, networkFilter]);
 
-  const seekTo = (tMs: number) => {
+  const playVideo = () => {
     const v = videoRef.current;
     if (!v) return;
-    v.currentTime = Math.max(0, tMs / 1000);
-    setCurrentTime(v.currentTime);
+    setVideoError(null);
+    v.play().catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : "Playback failed";
+      setVideoError(`Unable to play video: ${msg}`);
+      setIsPlaying(false);
+    });
+  };
+
+  const seekTo = (tMs: number) => {
+    const v = videoRef.current;
+    if (!v || !Number.isFinite(tMs)) return;
+    const target = Math.max(0, tMs / 1000);
+    const clamped = effectiveDuration > 0 ? Math.min(target, effectiveDuration) : target;
+    v.currentTime = clamped;
+    setCurrentTime(clamped);
+    if (v.paused) {
+      playVideo();
+    }
   };
 
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
     if (v.paused) {
-      void v.play();
+      playVideo();
     } else {
       v.pause();
     }
@@ -154,27 +178,51 @@ export function VideoReportInspector({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Left 65% (8/12 cols on lg) - Video Player & Description */}
-      <div className="space-y-4 lg:col-span-8">
+      {/* Left (7/12 cols on lg) - Video Player & Description */}
+      <div className="space-y-4 lg:col-span-7">
         <div className="surface-elevated overflow-hidden rounded-xl border border-border bg-card">
           <div className="relative bg-black">
             <video
               ref={videoRef}
               src={videoUrl}
               poster={posterUrl || undefined}
-              controls
               playsInline
+              preload="auto"
               onClick={togglePlay}
-              onPlay={() => setIsPlaying(true)}
+              onPlay={() => {
+                setVideoError(null);
+                setIsPlaying(true);
+              }}
               onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
               onLoadedMetadata={(e) => {
                 const d = e.currentTarget.duration;
                 if (Number.isFinite(d) && d > 0) setDuration(d);
               }}
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onDurationChange={(e) => {
+                const d = e.currentTarget.duration;
+                if (Number.isFinite(d) && d > 0) setDuration(d);
+              }}
+              onTimeUpdate={(e) => {
+                const t = e.currentTarget.currentTime;
+                if (Number.isFinite(t)) setCurrentTime(t);
+              }}
+              onError={(e) => {
+                const mediaErr = e.currentTarget.error;
+                const code = mediaErr?.code ?? "unknown";
+                const message = mediaErr?.message || "Failed to load or decode video stream.";
+                setVideoError(`Video error (code ${code}): ${message}`);
+                setIsPlaying(false);
+              }}
               className="max-h-[540px] w-full cursor-pointer object-contain"
             />
           </div>
+
+          {videoError ? (
+            <div className="border-t border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-400">
+              {videoError}
+            </div>
+          ) : null}
 
           {/* Custom Controls Bar */}
           <div className="space-y-2 border-t border-border bg-card px-4 py-3">
@@ -182,11 +230,12 @@ export function VideoReportInspector({
               <input
                 type="range"
                 min={0}
-                max={duration || 1}
+                max={effectiveDuration > 0 ? effectiveDuration : 1}
                 step={0.05}
-                value={Math.min(currentTime, duration || 1)}
+                value={Math.min(currentTime, effectiveDuration > 0 ? effectiveDuration : 1)}
                 onChange={(e) => {
                   const val = Number(e.target.value);
+                  if (!Number.isFinite(val)) return;
                   if (videoRef.current) videoRef.current.currentTime = val;
                   setCurrentTime(val);
                 }}
@@ -214,7 +263,7 @@ export function VideoReportInspector({
                   {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                 </button>
                 <span className="font-mono tabular-nums text-foreground">
-                  {fmtTime(currentTime)} / {fmtTime(duration)}
+                  {fmtTime(currentTime)} / {fmtTime(effectiveDuration)}
                 </span>
               </div>
 
@@ -249,20 +298,20 @@ export function VideoReportInspector({
         ) : null}
       </div>
 
-      {/* Right 35% (4/12 cols on lg) - Synced DevTools Inspector */}
-      <div className="surface-elevated flex h-[580px] flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-4">
-        <div className="flex border-b border-border bg-secondary/40 p-1">
+      {/* Right (5/12 cols on lg) - Synced DevTools Inspector */}
+      <div className="surface-elevated flex h-[580px] flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-5">
+        <div className="flex gap-1 border-b border-border bg-secondary/40 p-1">
           <button
             type="button"
             onClick={() => setActiveTab("console")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
+            className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "console"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Terminal className="h-3.5 w-3.5" />
-            Console
+            <Terminal className="h-3.5 w-3.5 shrink-0" />
+            <span>Console</span>
             {errorCount > 0 ? (
               <span className="rounded-full bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
                 {errorCount}
@@ -273,14 +322,14 @@ export function VideoReportInspector({
           <button
             type="button"
             onClick={() => setActiveTab("network")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
+            className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "network"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Globe className="h-3.5 w-3.5" />
-            Network
+            <Globe className="h-3.5 w-3.5 shrink-0" />
+            <span>Network</span>
             {failedNetworkCount > 0 ? (
               <span className="rounded-full bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
                 {failedNetworkCount}
@@ -291,13 +340,13 @@ export function VideoReportInspector({
           <button
             type="button"
             onClick={() => setActiveTab("steps")}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${
+            className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "steps"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <MousePointerClick className="h-3.5 w-3.5" />
+            <MousePointerClick className="h-3.5 w-3.5 shrink-0" />
             Steps &amp; Info
           </button>
         </div>
