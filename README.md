@@ -1,4 +1,4 @@
-# BugSnap
+# Brio
 
 **From bug spotted to bug understood.**
 
