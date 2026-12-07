@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Maximize2,
   Pause,
@@ -43,6 +43,13 @@ export function VideoReportInspector({
   const [duration, setDuration] = useState((durationMs || 0) / 1000);
   const [playbackRate, setPlaybackRate] = useState<1 | 1.5 | 2>(1);
   const [videoError, setVideoError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration((durationMs || 0) / 1000);
+    setVideoError(null);
+  }, [videoUrl, durationMs]);
 
   const effectiveDuration =
     Number.isFinite(duration) && duration > 0
@@ -114,6 +121,10 @@ export function VideoReportInspector({
     const v = videoRef.current;
     if (!v) return;
     setVideoError(null);
+    if (v.ended) {
+      v.currentTime = 0;
+      setCurrentTime(0);
+    }
     v.play().catch((err: unknown) => {
       const msg = err instanceof Error ? err.message : "Playback failed";
       setVideoError(`Unable to play video: ${msg}`);
@@ -126,7 +137,9 @@ export function VideoReportInspector({
     if (!v || !Number.isFinite(tMs)) return;
     const target = Math.max(0, tMs / 1000);
     const clamped = effectiveDuration > 0 ? Math.min(target, effectiveDuration) : target;
-    v.currentTime = clamped;
+    if (v.readyState >= 1) {
+      v.currentTime = clamped;
+    }
     setCurrentTime(clamped);
     if (v.paused) {
       playVideo();
@@ -178,8 +191,8 @@ export function VideoReportInspector({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Left (7/12 cols on lg) - Video Player & Description */}
-      <div className="space-y-4 lg:col-span-7">
+      {/* Left - Video Player & Description */}
+      <div className="space-y-4 lg:col-span-6 xl:col-span-7">
         <div className="surface-elevated overflow-hidden rounded-xl border border-border bg-card">
           <div className="relative bg-black">
             <video
@@ -196,12 +209,24 @@ export function VideoReportInspector({
               onPause={() => setIsPlaying(false)}
               onEnded={() => setIsPlaying(false)}
               onLoadedMetadata={(e) => {
-                const d = e.currentTarget.duration;
-                if (Number.isFinite(d) && d > 0) setDuration(d);
+                const v = e.currentTarget;
+                const d = v.duration;
+                if (Number.isFinite(d) && d > 0) {
+                  setDuration(d);
+                } else if (v.seekable.length > 0) {
+                  const sEnd = v.seekable.end(v.seekable.length - 1);
+                  if (Number.isFinite(sEnd) && sEnd > 0) setDuration(sEnd);
+                }
               }}
               onDurationChange={(e) => {
-                const d = e.currentTarget.duration;
-                if (Number.isFinite(d) && d > 0) setDuration(d);
+                const v = e.currentTarget;
+                const d = v.duration;
+                if (Number.isFinite(d) && d > 0) {
+                  setDuration(d);
+                } else if (v.seekable.length > 0) {
+                  const sEnd = v.seekable.end(v.seekable.length - 1);
+                  if (Number.isFinite(sEnd) && sEnd > 0) setDuration(sEnd);
+                }
               }}
               onTimeUpdate={(e) => {
                 const t = e.currentTarget.currentTime;
@@ -230,14 +255,23 @@ export function VideoReportInspector({
               <input
                 type="range"
                 min={0}
-                max={effectiveDuration > 0 ? effectiveDuration : 1}
+                max={effectiveDuration > 0 ? effectiveDuration : Math.max(currentTime, 1)}
                 step={0.05}
-                value={Math.min(currentTime, effectiveDuration > 0 ? effectiveDuration : 1)}
+                value={Math.min(
+                  currentTime,
+                  effectiveDuration > 0 ? effectiveDuration : Math.max(currentTime, 1)
+                )}
                 onChange={(e) => {
                   const val = Number(e.target.value);
                   if (!Number.isFinite(val)) return;
-                  if (videoRef.current) videoRef.current.currentTime = val;
-                  setCurrentTime(val);
+                  const clamped =
+                    effectiveDuration > 0
+                      ? Math.min(Math.max(0, val), effectiveDuration)
+                      : Math.max(0, val);
+                  if (videoRef.current && videoRef.current.readyState >= 1) {
+                    videoRef.current.currentTime = clamped;
+                  }
+                  setCurrentTime(clamped);
                 }}
                 className="z-10 h-1.5 w-full cursor-pointer accent-[#5E6AD2]"
                 aria-label="Seek video"
@@ -298,22 +332,22 @@ export function VideoReportInspector({
         ) : null}
       </div>
 
-      {/* Right (5/12 cols on lg) - Synced DevTools Inspector */}
-      <div className="surface-elevated flex h-[580px] flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-5">
+      {/* Right - Synced DevTools Inspector */}
+      <div className="surface-elevated flex h-[580px] flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-6 xl:col-span-5">
         <div className="flex gap-1 border-b border-border bg-secondary/40 p-1">
           <button
             type="button"
             onClick={() => setActiveTab("console")}
-            className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
               activeTab === "console"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Terminal className="h-3.5 w-3.5 shrink-0" />
+            <Terminal className="h-3 w-3 shrink-0" />
             <span>Console</span>
             {errorCount > 0 ? (
-              <span className="rounded-full bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
+              <span className="rounded-full bg-red-500/20 px-1 py-0 text-[10px] font-semibold text-red-400">
                 {errorCount}
               </span>
             ) : null}
@@ -322,16 +356,16 @@ export function VideoReportInspector({
           <button
             type="button"
             onClick={() => setActiveTab("network")}
-            className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
               activeTab === "network"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Globe className="h-3.5 w-3.5 shrink-0" />
+            <Globe className="h-3 w-3 shrink-0" />
             <span>Network</span>
             {failedNetworkCount > 0 ? (
-              <span className="rounded-full bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
+              <span className="rounded-full bg-red-500/20 px-1 py-0 text-[10px] font-semibold text-red-400">
                 {failedNetworkCount}
               </span>
             ) : null}
@@ -340,14 +374,14 @@ export function VideoReportInspector({
           <button
             type="button"
             onClick={() => setActiveTab("steps")}
-            className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
               activeTab === "steps"
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <MousePointerClick className="h-3.5 w-3.5 shrink-0" />
-            Steps &amp; Info
+            <MousePointerClick className="h-3 w-3 shrink-0" />
+            <span>Steps &amp; Info</span>
           </button>
         </div>
 

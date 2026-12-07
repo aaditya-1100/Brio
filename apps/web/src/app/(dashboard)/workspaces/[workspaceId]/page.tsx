@@ -77,7 +77,7 @@ export default function WorkspaceDetailPage() {
           {projects.map((project) => (
             <Link
               key={project.id}
-              href={`/workspaces/${workspaceId}/reports?project_id=${project.id}`}
+              href={`/workspaces/${workspaceId}/projects/${project.id}`}
               prefetch={true}
               className="block rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >

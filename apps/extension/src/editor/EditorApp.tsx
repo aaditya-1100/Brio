@@ -625,6 +625,10 @@ export default function EditorApp() {
                   if (!v) return;
                   if (v.paused) {
                     setVideoError(null);
+                    if (v.ended) {
+                      v.currentTime = 0;
+                      setVideoCurrentTime(0);
+                    }
                     v.play().catch((err: unknown) => {
                       const msg = err instanceof Error ? err.message : "Playback failed";
                       setVideoError(`Unable to play video: ${msg}`);
@@ -681,17 +685,23 @@ export default function EditorApp() {
                       <input
                         type="range"
                         min={0}
-                        max={effectiveDuration > 0 ? effectiveDuration : 1}
+                        max={effectiveDuration > 0 ? effectiveDuration : Math.max(videoCurrentTime, 1)}
                         step={0.05}
                         value={Math.min(
                           videoCurrentTime,
-                          effectiveDuration > 0 ? effectiveDuration : 1
+                          effectiveDuration > 0 ? effectiveDuration : Math.max(videoCurrentTime, 1)
                         )}
                         onChange={(e) => {
                           const val = Number(e.target.value);
                           if (!Number.isFinite(val)) return;
-                          if (videoRef.current) videoRef.current.currentTime = val;
-                          setVideoCurrentTime(val);
+                          const clamped =
+                            effectiveDuration > 0
+                              ? Math.min(Math.max(0, val), effectiveDuration)
+                              : Math.max(0, val);
+                          if (videoRef.current && videoRef.current.readyState >= 1) {
+                            videoRef.current.currentTime = clamped;
+                          }
+                          setVideoCurrentTime(clamped);
                         }}
                         className="h-1.5 w-full cursor-pointer accent-[#5E6AD2]"
                         aria-label="Seek recording"
