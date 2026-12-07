@@ -28,8 +28,9 @@ from app.services.github_service import (
     validate_repo_full_name,
     verify_oauth_state,
 )
+from app.config import settings
 from app.services.sanitization import sanitize_url, scrub_secrets
-from app.services.storage_service import create_signed_url
+from app.services.storage_service import create_signed_url, resolve_recording_media_url
 
 router = APIRouter(tags=["github"])
 
@@ -238,30 +239,111 @@ async def export_report_to_github(
         )
 
     sections = []
-    if report.description:
-        sections.append(f"### Description\n{scrub_secrets(report.description)}")
-    if report.observed_behavior:
-        sections.append(f"### Observed Behavior\n{scrub_secrets(report.observed_behavior)}")
-    if report.expected_behavior:
-        sections.append(f"### Expected Behavior\n{scrub_secrets(report.expected_behavior)}")
-    if report.reproduction_steps:
-        sections.append(f"### Reproduction Steps\n{scrub_secrets(report.reproduction_steps)}")
+    if getattr(report, "media_type", "screenshot") == "video":
+        if report.description:
+            sections.append(scrub_secrets(report.description))
 
-    safe_url = sanitize_url(report.page_url) if report.page_url else None
-    meta_lines = [
-        f"- **Severity**: `{report.severity}`",
-        f"- **Page URL**: {safe_url or 'N/A'}",
-        f"- **Viewport**: {report.viewport_info}",
-        f"- **Browser**: {report.browser_info}",
-    ]
-    sections.append("### Technical Context\n" + "\n".join(meta_lines))
+        total_sec = max(0, (report.duration_ms or 0) // 1000)
+        mm_ss = f"{total_sec // 60:02d}:{total_sec % 60:02d}"
+        frontend_base = (settings.FRONTEND_URL or "https://bugsnap-flow.vercel.app").rstrip("/")
+        share_url = (
+            f"{frontend_base}/share/{report.share_token}"
+            if report.share_token
+            else f"{frontend_base}/workspaces/{report.workspace_id}/reports/{report.id}"
+        )
+        backend_base = (settings.BACKEND_URL or "").strip().rstrip("/")
+        if report.poster_url and report.share_token and backend_base:
+            poster_url = f"{backend_base}/api/share/{report.share_token}/poster"
+        else:
+            poster_url = await resolve_recording_media_url(report.poster_url) or ""
+        if poster_url:
+            sections.append(f"[![Watch Bug Recording ({mm_ss})]({poster_url})]({share_url})")
+        sections.append(f"**Watch interactive replay + console/network logs:** {share_url}")
 
-    if body.include_screenshot_link and report.attachments:
-        att_links = []
-        for att in report.attachments:
-            signed_url = await create_signed_url(att.storage_key, att.bucket, att.file_path)
-            att_links.append(f"- [{att.file_name}]({signed_url})")
-        sections.append("### Evidence\n" + "\n".join(att_links))
+        telemetry = report.telemetry if isinstance(report.telemetry, dict) else {}
+        env = telemetry.get("env") if isinstance(telemetry.get("env"), dict) else {}
+        safe_url = sanitize_url(report.page_url) if report.page_url else (env.get("url") or "N/A")
+        browser = env.get("browser") or (report.browser_info or {}).get("name") or "Unknown"
+        os_name = env.get("os") or (report.browser_info or {}).get("os") or "Unknown"
+        viewport = env.get("viewport") or (
+            f"{report.viewport_info.get('width', '?')}x{report.viewport_info.get('height', '?')}"
+            if isinstance(report.viewport_info, dict) and report.viewport_info
+            else "Unknown"
+        )
+        sections.append(
+            f"**Page:** {safe_url} | **Browser:** {browser} | **OS:** {os_name} | **Viewport:** {viewport} | **Duration:** {mm_ss}"
+        )
+
+        def _fmt_ts(t_ms: int | float | None) -> str:
+            sec = max(0, int((t_ms or 0) // 1000))
+            return f"{sec // 60:02d}:{sec % 60:02d}"
+
+        network_entries = [
+            n for n in (telemetry.get("network") or [])
+            if isinstance(n, dict) and (n.get("failed") or (isinstance(n.get("status"), int) and n["status"] >= 400))
+        ]
+        if network_entries:
+            lines = [
+                f"- `{_fmt_ts(n.get('tMs'))}` **{n.get('method', 'GET')}** `{n.get('status', 'ERR')}` {scrub_secrets(str(n.get('url', '')))}"
+                for n in network_entries[:20]
+            ]
+            sections.append(
+                f"<details>\n<summary>Failed Network Requests ({len(network_entries)})</summary>\n\n"
+                + "\n".join(lines)
+                + "\n</details>"
+            )
+
+        console_errors = [
+            c for c in (telemetry.get("console") or [])
+            if isinstance(c, dict) and c.get("level") in ("error", "pageerror", "unhandledrejection")
+        ]
+        if console_errors:
+            lines = [
+                f"- `{_fmt_ts(c.get('tMs'))}` `{scrub_secrets(str(c.get('message', ''))[:240])}`"
+                for c in console_errors[:20]
+            ]
+            sections.append(
+                f"<details>\n<summary>Console Errors ({len(console_errors)})</summary>\n\n"
+                + "\n".join(lines)
+                + "\n</details>"
+            )
+
+        actions = [a for a in (telemetry.get("actions") or []) if isinstance(a, dict)]
+        if actions:
+            lines = [
+                f"- `{_fmt_ts(a.get('tMs'))}` **{a.get('type', 'action')}** {scrub_secrets(str(a.get('label') or a.get('url') or a.get('selector') or ''))[:160]}"
+                for a in actions[:25]
+            ]
+            sections.append(
+                f"<details>\n<summary>Key User Steps ({len(actions)})</summary>\n\n"
+                + "\n".join(lines)
+                + "\n</details>"
+            )
+    else:
+        if report.description:
+            sections.append(f"### Description\n{scrub_secrets(report.description)}")
+        if report.observed_behavior:
+            sections.append(f"### Observed Behavior\n{scrub_secrets(report.observed_behavior)}")
+        if report.expected_behavior:
+            sections.append(f"### Expected Behavior\n{scrub_secrets(report.expected_behavior)}")
+        if report.reproduction_steps:
+            sections.append(f"### Reproduction Steps\n{scrub_secrets(report.reproduction_steps)}")
+
+        safe_url = sanitize_url(report.page_url) if report.page_url else None
+        meta_lines = [
+            f"- **Severity**: `{report.severity}`",
+            f"- **Page URL**: {safe_url or 'N/A'}",
+            f"- **Viewport**: {report.viewport_info}",
+            f"- **Browser**: {report.browser_info}",
+        ]
+        sections.append("### Technical Context\n" + "\n".join(meta_lines))
+
+        if body.include_screenshot_link and report.attachments:
+            att_links = []
+            for att in report.attachments:
+                signed_url = await create_signed_url(att.storage_key, att.bucket, att.file_path)
+                att_links.append(f"- [{att.file_name}]({signed_url})")
+            sections.append("### Evidence\n" + "\n".join(att_links))
 
     sections.append("---\n*Reported with [BugSnap](https://bugsnap-flow.vercel.app)*")
     issue_body = "\n\n".join(sections)

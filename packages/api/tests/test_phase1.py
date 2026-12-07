@@ -4,14 +4,17 @@ from httpx import ASGITransport, AsyncClient
 
 from app.database import Base, engine
 from app.main import app
+from tests.conftest import assert_sqlite_test_engine
 
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 

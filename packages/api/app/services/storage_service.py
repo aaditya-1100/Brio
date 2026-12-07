@@ -265,3 +265,94 @@ async def delete_stored_object(
             target_path.unlink()
         except OSError:
             pass
+
+
+async def _create_supabase_signed_upload_url(bucket: str, storage_key: str) -> str:
+    if not (settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase Storage is not configured for video uploads.",
+        )
+    base_url = settings.SUPABASE_URL.rstrip("/")
+    sign_url = f"{base_url}/storage/v1/object/upload/sign/{bucket}/{storage_key}"
+    headers = {
+        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+        "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.post(sign_url, json={}, headers=headers)
+        if resp.status_code not in (200, 201):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Failed to create signed upload URL in Supabase Storage.",
+            )
+        data = resp.json()
+        signed_path = data.get("url") or data.get("signedURL") or ""
+        if not signed_path:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Supabase Storage returned an empty signed upload URL.",
+            )
+        if signed_path.startswith("http"):
+            return signed_path
+        if signed_path.startswith("/storage/v1"):
+            return f"{base_url}{signed_path}"
+        return f"{base_url}/storage/v1/{signed_path.lstrip('/')}"
+
+
+async def create_recording_upload_urls(user_id: str) -> dict[str, str]:
+    bucket = settings.SUPABASE_RECORDINGS_BUCKET or "bugsnap-recordings"
+    clip_id = uuid.uuid4().hex
+    storage_key_video = f"{user_id}/{clip_id}.webm"
+    storage_key_poster = f"{user_id}/{clip_id}-poster.png"
+
+    video_upload_url = await _create_supabase_signed_upload_url(bucket, storage_key_video)
+    poster_upload_url = await _create_supabase_signed_upload_url(bucket, storage_key_poster)
+
+    base_url = settings.SUPABASE_URL.rstrip("/")
+    return {
+        "storage_key_video": storage_key_video,
+        "video_upload_url": video_upload_url,
+        "video_public_url": f"{base_url}/storage/v1/object/public/{bucket}/{storage_key_video}",
+        "storage_key_poster": storage_key_poster,
+        "poster_upload_url": poster_upload_url,
+        "poster_public_url": f"{base_url}/storage/v1/object/public/{bucket}/{storage_key_poster}",
+    }
+
+
+async def resolve_recording_media_url(url_or_key: str | None, expires_in: int | None = None) -> str | None:
+    if not url_or_key:
+        return None
+    bucket = settings.SUPABASE_RECORDINGS_BUCKET or "bugsnap-recordings"
+    key: str | None = None
+    if f"/object/public/{bucket}/" in url_or_key:
+        key = url_or_key.split(f"/object/public/{bucket}/", 1)[1]
+    elif f"/object/sign/{bucket}/" in url_or_key:
+        key = url_or_key.split(f"/object/sign/{bucket}/", 1)[1].split("?", 1)[0]
+    elif not url_or_key.startswith("http"):
+        key = url_or_key.lstrip("/")
+
+    if not key or not (settings.SUPABASE_URL and settings.SUPABASE_SERVICE_ROLE_KEY):
+        return url_or_key
+
+    expiry = expires_in if expires_in is not None else max(settings.SIGNED_URL_EXPIRY_SECONDS, 3600)
+    base_url = settings.SUPABASE_URL.rstrip("/")
+    sign_url = f"{base_url}/storage/v1/object/sign/{bucket}/{key}"
+    headers = {
+        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+        "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
+        "Content-Type": "application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(sign_url, json={"expiresIn": expiry}, headers=headers)
+            if resp.status_code == 200:
+                signed_path = resp.json().get("signedURL", "")
+                if signed_path.startswith("http"):
+                    return signed_path
+                if signed_path:
+                    return f"{base_url}/storage/v1/{signed_path.lstrip('/')}"
+    except httpx.HTTPError:
+        pass
+    return url_or_key

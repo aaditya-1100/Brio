@@ -23,7 +23,9 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
+def verify_password(plain_password: str, hashed_password: str | None) -> bool:
+    if not hashed_password:
+        return False
     return pwd_context.verify(plain_password, hashed_password)
 
 
@@ -155,3 +157,70 @@ async def create_user(
         )
 
     return user
+
+
+async def get_or_create_google_user(
+    db: AsyncSession,
+    *,
+    google_id: str,
+    email: str,
+    full_name: str | None = None,
+    avatar_url: str | None = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
+) -> tuple[User, bool]:
+    normalized_email = email.lower().strip()
+
+    res = await db.execute(select(User).where(User.google_id == google_id))
+    user = res.scalar_one_or_none()
+    if user is not None:
+        if avatar_url and not user.avatar_url:
+            user.avatar_url = avatar_url
+        if full_name and not user.full_name:
+            user.full_name = full_name.strip()
+        await db.flush()
+        return user, False
+
+    user = await get_user_by_email(db, normalized_email)
+    if user is not None:
+        user.google_id = google_id
+        if avatar_url and not user.avatar_url:
+            user.avatar_url = avatar_url
+        if full_name and not user.full_name:
+            user.full_name = full_name.strip()
+        await db.flush()
+        return user, False
+
+    now = datetime.now(timezone.utc)
+    user = User(
+        email=normalized_email,
+        full_name=full_name.strip() if full_name else None,
+        avatar_url=avatar_url,
+        hashed_password=None,
+        google_id=google_id,
+        auth_provider="google",
+        marketing_opt_in=False,
+        terms_accepted_at=now,
+        privacy_accepted_at=now,
+        legal_policy_version=LEGAL_POLICY_VERSION,
+    )
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+
+    for consent_type, accepted in (
+        ("terms", True),
+        ("privacy", True),
+        ("marketing", False),
+    ):
+        await record_consent(
+            db,
+            user_id=user.id,
+            consent_type=consent_type,
+            accepted=accepted,
+            policy_version=LEGAL_POLICY_VERSION,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+
+    return user, True

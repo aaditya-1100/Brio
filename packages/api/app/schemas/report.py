@@ -8,6 +8,24 @@ from app.services.sanitization import sanitize_url, strip_xss
 
 ReportStatus = Literal["new", "triaged", "in_progress", "resolved", "closed"]
 ReportSeverity = Literal["critical", "high", "medium", "low", "unknown"]
+MediaType = Literal["screenshot", "video"]
+
+
+class RecordingUploadUrlRequest(BaseModel):
+    workspace_id: UUID | None = None
+    project_id: UUID | None = None
+    video_content_type: str = "video/webm"
+    video_size_bytes: int = Field(gt=0, le=25 * 1024 * 1024)
+    poster_content_type: str = "image/png"
+
+
+class RecordingUploadUrlResponse(BaseModel):
+    storage_key_video: str
+    video_upload_url: str
+    video_public_url: str
+    storage_key_poster: str
+    poster_upload_url: str
+    poster_public_url: str
 
 
 class ReportCreate(BaseModel):
@@ -22,6 +40,11 @@ class ReportCreate(BaseModel):
     browser_info: dict = Field(default_factory=dict)
     viewport_info: dict = Field(default_factory=dict)
     console_errors: list = Field(default_factory=list)
+    media_type: MediaType = "screenshot"
+    duration_ms: int | None = Field(default=None, ge=0, le=120000)
+    poster_url: str | None = Field(default=None, max_length=2048)
+    video_url: str | None = Field(default=None, max_length=2048)
+    telemetry: dict | None = None
 
     @field_validator("title", "description", "observed_behavior", "expected_behavior", "reproduction_steps")
     @classmethod
@@ -85,6 +108,14 @@ class PublicReportResponse(BaseModel):
     reproduction_steps: str | None
     severity: str
     status: str
+    media_type: str = "screenshot"
+    duration_ms: int | None = None
+    poster_url: str | None = None
+    video_url: str | None = None
+    telemetry: dict | None = None
+    page_url: str | None = None
+    browser_info: dict = Field(default_factory=dict)
+    viewport_info: dict = Field(default_factory=dict)
     created_at: datetime
     attachments: list[PublicAttachmentResponse] = []
 
@@ -105,6 +136,11 @@ class ReportResponse(BaseModel):
     browser_info: dict
     viewport_info: dict
     console_errors: list
+    media_type: str = "screenshot"
+    duration_ms: int | None = None
+    poster_url: str | None = None
+    video_url: str | None = None
+    telemetry: dict | None = None
     ai_generated_content: dict | None
     ai_reviewed: bool
     share_token: str | None

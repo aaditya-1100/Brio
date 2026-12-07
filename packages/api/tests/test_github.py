@@ -120,3 +120,162 @@ async def test_oauth_reconnect_overwrites_existing_token() -> None:
     db.add.assert_not_called()
     assert old_conn.github_username == "new-user"
     assert decrypt_token(old_conn.access_token) == "gho_fresh_token"
+
+
+@pytest.mark.asyncio
+async def test_shared_report_poster_redirects_with_no_store(monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+    from app.database import AsyncSessionLocal
+    from app.main import app
+    from app.models.project import Project
+    from app.models.report import Report
+
+    token = f"valid-poster-token-{uuid4().hex[:8]}"
+    async with AsyncSessionLocal() as db:
+        user = User(email=f"poster_{uuid4().hex[:6]}@example.com", hashed_password="x", full_name="Poster Owner")
+        db.add(user)
+        await db.flush()
+
+        ws = Workspace(name="Poster WS", slug=f"poster-ws-{uuid4().hex[:6]}", owner_id=user.id)
+        db.add(ws)
+        await db.flush()
+
+        proj = Project(workspace_id=ws.id, name="Poster Proj")
+        db.add(proj)
+        await db.flush()
+
+        report = Report(
+            project_id=proj.id,
+            workspace_id=ws.id,
+            title="Video Bug",
+            media_type="video",
+            poster_url="recordings/ws/poster.jpg",
+            share_token=token,
+        )
+        db.add(report)
+        await db.commit()
+
+    async def fake_resolve(path, expires_in=300):
+        assert path == "recordings/ws/poster.jpg"
+        assert expires_in == 300
+        return "https://supabase.example/storage/v1/object/sign/bugsnap-recordings/poster.jpg?token=abc"
+
+    monkeypatch.setattr("app.routers.reports.resolve_recording_media_url", fake_resolve)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.get(f"/api/share/{token}/poster", follow_redirects=False)
+
+    assert resp.status_code == 302
+    assert resp.headers["location"] == "https://supabase.example/storage/v1/object/sign/bugsnap-recordings/poster.jpg?token=abc"
+    assert resp.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.asyncio
+async def test_shared_report_poster_404_when_missing_or_no_poster():
+    from httpx import ASGITransport, AsyncClient
+    from app.database import AsyncSessionLocal
+    from app.main import app
+    from app.models.project import Project
+    from app.models.report import Report
+
+    token = f"no-poster-token-{uuid4().hex[:8]}"
+    async with AsyncSessionLocal() as db:
+        user = User(email=f"noposter_{uuid4().hex[:6]}@example.com", hashed_password="x", full_name="No Poster")
+        db.add(user)
+        await db.flush()
+
+        ws = Workspace(name="NoPoster WS", slug=f"noposter-ws-{uuid4().hex[:6]}", owner_id=user.id)
+        db.add(ws)
+        await db.flush()
+
+        proj = Project(workspace_id=ws.id, name="NoPoster Proj")
+        db.add(proj)
+        await db.flush()
+
+        report = Report(
+            project_id=proj.id,
+            workspace_id=ws.id,
+            title="No Poster Bug",
+            media_type="video",
+            poster_url=None,
+            share_token=token,
+        )
+        db.add(report)
+        await db.commit()
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp_missing = await client.get(f"/api/share/nonexistent-{uuid4().hex[:8]}/poster", follow_redirects=False)
+        resp_no_poster = await client.get(f"/api/share/{token}/poster", follow_redirects=False)
+
+    assert resp_missing.status_code == 404
+    assert resp_no_poster.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_github_issue_embeds_permanent_poster_route(monkeypatch):
+    from httpx import ASGITransport, AsyncClient
+    from app.database import AsyncSessionLocal
+    from app.main import app
+    from app.models.project import Project
+    from app.models.report import Report
+    from app.services.auth_service import create_access_token
+
+    share_tok = f"gh-share-{uuid4().hex[:8]}"
+    async with AsyncSessionLocal() as db:
+        user_email = f"gh_poster_{uuid4().hex[:6]}@example.com"
+        user = User(email=user_email, hashed_password="x", full_name="GH Poster")
+        db.add(user)
+        await db.flush()
+
+        ws = Workspace(name="GH Poster WS", slug=f"gh-poster-ws-{uuid4().hex[:6]}", owner_id=user.id)
+        db.add(ws)
+        await db.flush()
+
+        db.add(WorkspaceMember(workspace_id=ws.id, user_id=user.id, role="owner"))
+        proj = Project(workspace_id=ws.id, name="GH Poster Proj")
+        db.add(proj)
+        await db.flush()
+
+        db.add(
+            GitHubConnection(
+                workspace_id=ws.id,
+                user_id=user.id,
+                github_user_id="999",
+                github_username="ghposter",
+                access_token=encrypt_token("gho_secret_token"),
+            )
+        )
+
+        report = Report(
+            project_id=proj.id,
+            workspace_id=ws.id,
+            title="Video Issue",
+            description="Crash on click",
+            media_type="video",
+            duration_ms=12000,
+            poster_url="recordings/ws/poster.jpg",
+            share_token=share_tok,
+        )
+        db.add(report)
+        await db.commit()
+        ws_id, report_id, user_id = ws.id, report.id, user.id
+
+    captured_payload = {}
+
+    async def fake_create_github_issue(access_token, repo_full_name, title, body, labels=None):
+        captured_payload["body"] = body
+        return {"number": 42, "html_url": "https://github.com/org/repo/issues/42"}
+
+    monkeypatch.setattr("app.routers.github.create_github_issue", fake_create_github_issue)
+    monkeypatch.setattr("app.routers.github.settings.BACKEND_URL", "https://api.bugsnap.test")
+
+    jwt_token = create_access_token(str(user_id), user_email)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post(
+            f"/api/workspaces/{ws_id}/reports/{report_id}/github/export",
+            json={"repo_full_name": "org/repo"},
+            headers={"Authorization": f"Bearer {jwt_token}"},
+        )
+    assert resp.status_code == 200
+    assert f"https://api.bugsnap.test/api/share/{share_tok}/poster" in captured_payload["body"]
+    assert "supabase" not in captured_payload["body"]

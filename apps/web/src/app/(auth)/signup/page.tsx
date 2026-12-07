@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -212,6 +213,15 @@ export default function SignupPage() {
           >
             {loading ? "Creating account…" : "Create account"}
           </Button>
+          <div className="relative w-full py-1">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-[11px] uppercase">
+              <span className="bg-card px-2 text-muted-foreground">or</span>
+            </div>
+          </div>
+          <GoogleAuthButton disabled={loading} />
           <p className="text-center text-xs text-muted-foreground">
             Already have an account?{" "}
             <Link

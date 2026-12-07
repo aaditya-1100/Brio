@@ -15,6 +15,7 @@ interface ReportOptionsProps {
   onConnectGithub: () => void;
   onRefreshGithub: () => void;
   selectClass: string;
+  hideAiToggle?: boolean;
 }
 
 function isDisconnectedOrExpiredError(error: string | null): boolean {
@@ -36,6 +37,7 @@ export function ReportOptions({
   onConnectGithub,
   onRefreshGithub,
   selectClass,
+  hideAiToggle = false,
 }: ReportOptionsProps) {
   const showDisconnectedState =
     githubConnected === false || isDisconnectedOrExpiredError(githubError);
@@ -164,28 +166,30 @@ export function ReportOptions({
         </div>
       ) : null}
 
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={generateAiReport}
-        onClick={() => onToggleAiReport(!generateAiReport)}
-        className={`flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors ${
-          generateAiReport
-            ? "border-zinc-700 bg-zinc-900/80 text-zinc-100"
-            : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
-        }`}
-      >
-        <span
-          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
+      {!hideAiToggle ? (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={generateAiReport}
+          onClick={() => onToggleAiReport(!generateAiReport)}
+          className={`flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors ${
             generateAiReport
-              ? "border-zinc-100 bg-zinc-100 text-zinc-950"
-              : "border-zinc-700 bg-zinc-950 text-transparent"
+              ? "border-zinc-700 bg-zinc-900/80 text-zinc-100"
+              : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
           }`}
         >
-          <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
-        </span>
-        <span className="text-xs font-medium">Auto-draft AI bug report</span>
-      </button>
+          <span
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
+              generateAiReport
+                ? "border-zinc-100 bg-zinc-100 text-zinc-950"
+                : "border-zinc-700 bg-zinc-950 text-transparent"
+            }`}
+          >
+            <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
+          </span>
+          <span className="text-xs font-medium">Auto-draft AI bug report</span>
+        </button>
+      ) : null}
     </div>
   );
 }

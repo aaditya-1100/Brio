@@ -20,15 +20,18 @@ from app.models.user_consent import UserConsent
 from app.models.workspace import Workspace, WorkspaceMember
 from app.services.crypto_service import encrypt_token
 from app.services.storage_service import LOCAL_UPLOAD_DIR
+from tests.conftest import assert_sqlite_test_engine
 
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
     auth_limiter._hits.clear()
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 

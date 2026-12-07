@@ -1,10 +1,16 @@
 import hashlib
 import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote, urlencode
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi.responses import RedirectResponse
+from jose import JWTError, jwt
+from pydantic import BaseModel
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -20,6 +26,7 @@ from app.models.ai_usage import AIUsage
 from app.models.github_connection import GitHubConnection
 from app.models.password_reset_token import PasswordResetToken
 from app.models.report import Report, ReportAttachment
+from app.models.revoked_token import RevokedToken
 from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMember
 from app.schemas.auth import (
@@ -42,6 +49,7 @@ from app.services.auth_service import (
     create_access_token,
     create_user,
     decode_access_token,
+    get_or_create_google_user,
     get_user_by_email,
     get_user_by_id,
     get_user_consents,
@@ -547,3 +555,260 @@ async def reset_password(
     await db.commit()
 
     return {"message": "Password has been reset successfully."}
+
+
+GOOGLE_STATE_COOKIE = "bugsnap_google_state"
+
+
+class GoogleExchangeRequest(BaseModel):
+    code: str
+
+
+def _sanitize_next_path(next_path: str | None) -> str:
+    if not next_path or not next_path.startswith("/") or next_path.startswith("//"):
+        return "/dashboard"
+    return next_path
+
+
+def _google_error_redirect(source: str, message: str) -> RedirectResponse:
+    base = settings.FRONTEND_URL.rstrip("/")
+    encoded = quote(message, safe="")
+    if source == "extension":
+        return RedirectResponse(url=f"{base}/auth/extension-callback?error={encoded}", status_code=302)
+    return RedirectResponse(url=f"{base}/login?error={encoded}", status_code=302)
+
+
+@router.get("/google/start")
+async def google_oauth_start(
+    request: Request,
+    source: str = Query(default="web"),
+    next: str | None = Query(default="/dashboard"),
+) -> RedirectResponse:
+    if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET or not settings.GOOGLE_REDIRECT_URI:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google OAuth is not configured",
+        )
+
+    safe_source = source if source in ("web", "extension") else "web"
+    safe_next = _sanitize_next_path(next)
+    nonce = secrets.token_urlsafe(24)
+    now = datetime.now(timezone.utc)
+    state_payload = {
+        "purpose": "google_oauth_state",
+        "nonce": nonce,
+        "source": safe_source,
+        "next": safe_next,
+        "iat": now,
+        "exp": now + timedelta(minutes=10),
+    }
+    state_token = jwt.encode(state_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+    params = urlencode(
+        {
+            "client_id": settings.GOOGLE_CLIENT_ID,
+            "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state_token,
+            "prompt": "select_account",
+        }
+    )
+    redirect_res = RedirectResponse(
+        url=f"https://accounts.google.com/o/oauth2/v2/auth?{params}",
+        status_code=302,
+    )
+    redirect_res.set_cookie(
+        key=GOOGLE_STATE_COOKIE,
+        value=nonce,
+        httponly=True,
+        secure=_is_https(request),
+        samesite="lax",
+        max_age=600,
+        path="/",
+    )
+    return redirect_res
+
+
+@router.get("/google/callback")
+async def google_oauth_callback(
+    request: Request,
+    code: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+    error: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> RedirectResponse:
+    state_cookie = request.cookies.get(GOOGLE_STATE_COOKIE)
+    is_secure = _is_https(request)
+
+    def _finish_redirect(res: RedirectResponse) -> RedirectResponse:
+        res.delete_cookie(
+            key=GOOGLE_STATE_COOKIE,
+            path="/",
+            httponly=True,
+            secure=is_secure,
+            samesite="lax",
+        )
+        return res
+
+    if not state or not state_cookie:
+        return _finish_redirect(_google_error_redirect("web", "Invalid OAuth state"))
+
+    try:
+        state_data = jwt.decode(state, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    except JWTError:
+        return _finish_redirect(_google_error_redirect("web", "Invalid or expired OAuth state"))
+
+    if (
+        state_data.get("purpose") != "google_oauth_state"
+        or state_data.get("nonce") != state_cookie
+    ):
+        return _finish_redirect(_google_error_redirect("web", "OAuth state mismatch"))
+
+    source = state_data.get("source") if state_data.get("source") in ("web", "extension") else "web"
+    safe_next = _sanitize_next_path(state_data.get("next"))
+
+    if error or not code:
+        return _finish_redirect(_google_error_redirect(source, error or "Google sign-in was cancelled"))
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            token_res = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code": code,
+                    "client_id": settings.GOOGLE_CLIENT_ID,
+                    "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                    "redirect_uri": settings.GOOGLE_REDIRECT_URI,
+                    "grant_type": "authorization_code",
+                },
+            )
+            if token_res.status_code != 200:
+                return _finish_redirect(_google_error_redirect(source, "Failed to exchange Google code"))
+            google_access_token = token_res.json().get("access_token")
+            if not google_access_token:
+                return _finish_redirect(_google_error_redirect(source, "Missing Google access token"))
+
+            userinfo_res = await client.get(
+                "https://openidconnect.googleapis.com/v1/userinfo",
+                headers={"Authorization": f"Bearer {google_access_token}"},
+            )
+            if userinfo_res.status_code != 200:
+                return _finish_redirect(_google_error_redirect(source, "Failed to fetch Google profile"))
+            userinfo = userinfo_res.json()
+    except Exception:
+        return _finish_redirect(_google_error_redirect(source, "Google authentication failed"))
+
+    if userinfo.get("email_verified") is not True:
+        return _finish_redirect(_google_error_redirect(source, "Google email is not verified"))
+
+    google_id = userinfo.get("sub")
+    email = userinfo.get("email")
+    if not google_id or not email:
+        return _finish_redirect(_google_error_redirect(source, "Incomplete Google profile"))
+
+    ip_address, user_agent = _client_metadata(request)
+    user, is_new_user = await get_or_create_google_user(
+        db,
+        google_id=str(google_id),
+        email=str(email),
+        full_name=userinfo.get("name"),
+        avatar_url=userinfo.get("picture"),
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    await db.commit()
+
+    if is_new_user:
+        try:
+            await send_welcome_email(user.email, user.full_name)
+        except Exception as exc:
+            logger.warning("Failed to send welcome email to %s: %s", user.email, exc)
+
+    token = create_access_token(user.id, user.email, user.token_version)
+    base = settings.FRONTEND_URL.rstrip("/")
+
+    if source == "extension":
+        now = datetime.now(timezone.utc)
+        exp = now + timedelta(seconds=60)
+        jti = secrets.token_urlsafe(24)
+        exchange_payload = {
+            "purpose": "ext_exchange",
+            "jti": jti,
+            "sub": str(user.id),
+            "iat": now,
+            "exp": exp,
+        }
+        exchange_code = jwt.encode(
+            exchange_payload,
+            settings.SECRET_KEY,
+            algorithm=settings.ALGORITHM,
+        )
+        return _finish_redirect(
+            RedirectResponse(url=f"{base}/auth/extension-callback?code={exchange_code}", status_code=302)
+        )
+
+    redirect_res = RedirectResponse(url=f"{base}{safe_next}", status_code=302)
+    _set_auth_cookies(redirect_res, request, token)
+    return _finish_redirect(redirect_res)
+
+
+@router.post("/google/exchange", response_model=TokenResponse)
+async def google_oauth_exchange(
+    body: GoogleExchangeRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        payload = jwt.decode(body.code, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired exchange code",
+        )
+
+    jti = payload.get("jti")
+    sub = payload.get("sub")
+    exp_ts = payload.get("exp")
+    if payload.get("purpose") != "ext_exchange" or not jti or not sub or not exp_ts:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired exchange code",
+        )
+
+    try:
+        user_id = uuid.UUID(str(sub))
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired exchange code",
+        )
+
+    db.add(
+        RevokedToken(
+            jti=f"ext_exchange:{jti}",
+            expires_at=datetime.fromtimestamp(float(exp_ts), tz=timezone.utc),
+        )
+    )
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired exchange code",
+        )
+
+    user = await get_user_by_id(db, user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
+
+    token = create_access_token(user.id, user.email, user.token_version)
+    return TokenResponse(
+        access_token=token,
+        user=UserResponse.model_validate(user),
+    )

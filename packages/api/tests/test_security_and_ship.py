@@ -11,16 +11,19 @@ from app.main import app
 from app.middleware.rate_limit import ai_limiter, auth_limiter
 from app.models.github_connection import GitHubConnection
 from app.models.user import User
+from tests.conftest import assert_sqlite_test_engine
 
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
     auth_limiter._hits.clear()
     ai_limiter._hits.clear()
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 

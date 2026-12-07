@@ -38,6 +38,13 @@ class Report(Base):
     browser_info: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     viewport_info: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     console_errors: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    media_type: Mapped[str] = mapped_column(
+        String(20), default="screenshot", server_default="screenshot", nullable=False
+    )
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    poster_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    video_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    telemetry: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     ai_generated_content: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     ai_reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 

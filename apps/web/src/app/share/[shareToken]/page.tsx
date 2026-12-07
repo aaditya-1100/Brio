@@ -1,5 +1,7 @@
 "use client";
 
+import { VideoReportInspector } from "@/components/reports/video-report-inspector";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
@@ -75,7 +77,19 @@ export default function SharedReportPage() {
           {report.title}
         </h1>
 
-        {report.attachments.map((att) => {
+        {report.media_type === "video" && report.video_url ? (
+          <VideoReportInspector
+            videoUrl={report.video_url}
+            posterUrl={report.poster_url}
+            durationMs={report.duration_ms}
+            telemetry={report.telemetry}
+            description={report.description}
+            pageUrl={report.page_url}
+            browserInfo={report.browser_info}
+            viewportInfo={report.viewport_info}
+          />
+        ) : (
+          report.attachments.map((att) => {
           const src = att.signed_url.startsWith("http")
             ? att.signed_url
             : `${API_BASE_URL}${att.signed_url}`;
@@ -91,7 +105,8 @@ export default function SharedReportPage() {
               </CardContent>
             </Card>
           );
-        })}
+        })
+        )}
 
         <Card className="surface-elevated">
           <CardHeader className="pb-3">

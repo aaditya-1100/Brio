@@ -75,28 +75,35 @@ export default function WorkspaceDetailPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {projects.map((project) => (
-            <Card key={project.id} className="surface-elevated">
-              <CardContent className="flex items-start justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <div className="truncate text-[13px] font-medium text-foreground">
-                    {project.name}
-                  </div>
-                  {project.url ? (
-                    <div className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
-                      {project.url}
+            <Link
+              key={project.id}
+              href={`/workspaces/${workspaceId}/reports?project_id=${project.id}`}
+              prefetch={true}
+              className="block rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <Card className="surface-elevated h-full cursor-pointer transition-colors hover:border-white/[0.16] hover:bg-secondary/60">
+                <CardContent className="flex items-start justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-medium text-foreground">
+                      {project.name}
                     </div>
-                  ) : null}
-                  {project.description ? (
-                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
-                      {project.description}
-                    </p>
-                  ) : null}
-                </div>
-                <Badge variant={project.is_active ? "success" : "secondary"}>
-                  {project.is_active ? "Active" : "Archived"}
-                </Badge>
-              </CardContent>
-            </Card>
+                    {project.url ? (
+                      <div className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+                        {project.url}
+                      </div>
+                    ) : null}
+                    {project.description ? (
+                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                        {project.description}
+                      </p>
+                    ) : null}
+                  </div>
+                  <Badge variant={project.is_active ? "success" : "secondary"}>
+                    {project.is_active ? "Active" : "Archived"}
+                  </Badge>
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
       )}

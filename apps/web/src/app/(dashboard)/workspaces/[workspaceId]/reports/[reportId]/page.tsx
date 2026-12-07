@@ -1,5 +1,7 @@
 "use client";
 
+import { VideoReportInspector } from "@/components/reports/video-report-inspector";
+
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
@@ -315,13 +317,37 @@ export default function ReportDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-8">
-          {report.attachments.length > 0 ? (
+          {(report.media_type === "video" ||
+            Boolean(report.video_url) ||
+            report.attachments.length > 0) ? (
             <Card className="surface-elevated">
               <CardHeader className="pb-3">
-                <CardTitle>Screenshot Evidence</CardTitle>
+                <CardTitle>
+                  {report.media_type === "video" || report.video_url
+                    ? "Screen Recording & Telemetry"
+                    : "Screenshot Evidence"}
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {report.attachments.map((att) => {
+                {report.media_type === "video" || report.video_url ? (
+                  report.video_url ? (
+                    <VideoReportInspector
+                      videoUrl={report.video_url}
+                      posterUrl={report.poster_url}
+                      durationMs={report.duration_ms}
+                      telemetry={report.telemetry}
+                      description={report.description}
+                      pageUrl={report.page_url}
+                      browserInfo={report.browser_info}
+                      viewportInfo={report.viewport_info}
+                    />
+                  ) : (
+                    <div className="rounded-md border border-border bg-background/60 p-4 text-xs text-muted-foreground">
+                      Video recording unavailable.
+                    </div>
+                  )
+                ) : (
+                  report.attachments.map((att) => {
                   const targetUrl = att.signed_url || att.file_path;
                   const src = targetUrl.startsWith("http")
                     ? targetUrl
@@ -342,7 +368,8 @@ export default function ReportDetailPage() {
                       />
                     </a>
                   );
-                })}
+                })
+                )}
               </CardContent>
             </Card>
           ) : null}
@@ -629,13 +656,24 @@ export default function ReportDetailPage() {
                   Viewport
                 </div>
                 <div className="mt-0.5 font-mono text-[11px] tabular-nums text-foreground">
-                  {JSON.stringify(report.viewport_info)}
+                  {report.viewport_info && Object.keys(report.viewport_info).length > 0
+                    ? report.viewport_info.width && report.viewport_info.height
+                      ? `${report.viewport_info.width}×${report.viewport_info.height}`
+                      : JSON.stringify(report.viewport_info)
+                    : report.telemetry?.env?.viewport
+                      ? String(report.telemetry.env.viewport)
+                      : "{}"}
                 </div>
               </div>
               <div>
                 <div className="text-[11px] text-muted-foreground">Browser</div>
                 <div className="mt-0.5 break-all font-mono text-[11px] text-foreground">
-                  {String(report.browser_info?.userAgent || "N/A")}
+                  {String(
+                    report.browser_info?.userAgent ||
+                      report.telemetry?.env?.user_agent ||
+                      report.telemetry?.env?.browser ||
+                      "N/A"
+                  )}
                 </div>
               </div>
               <div>
@@ -643,7 +681,13 @@ export default function ReportDetailPage() {
                   Console Errors
                 </div>
                 <div className="mt-0.5 font-mono text-[11px] tabular-nums text-foreground">
-                  {report.console_errors?.length || 0}
+                  {report.console_errors?.length ||
+                    report.telemetry?.console?.filter((c) =>
+                      ["error", "pageerror", "unhandledrejection"].includes(
+                        String(c.level)
+                      )
+                    ).length ||
+                    0}
                 </div>
               </div>
             </CardContent>

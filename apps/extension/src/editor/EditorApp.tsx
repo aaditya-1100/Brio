@@ -12,6 +12,12 @@ import {
   markAiReportReviewed,
   submitBugReport,
 } from "../lib/api";
+import { collectBrowserMetadata } from "../lib/metadata";
+import {
+  deletePendingRecording,
+  getPendingRecording,
+  type PendingVideoRecording,
+} from "../lib/recording-store";
 import {
   clearAllExtensionCache,
   clearAuthSession,
@@ -34,11 +40,34 @@ import { ReportOptions } from "../sidepanel/components/ReportOptions";
 import { SuccessCard } from "../sidepanel/components/SuccessCard";
 import type { CaptureContext, GitHubRepo, Project, Workspace } from "../types";
 
+function defaultVideoTitle(pageUrl: string): string {
+  try {
+    const host = new URL(pageUrl).hostname;
+    return host ? `Video bug on ${host}` : "Video bug report";
+  } catch {
+    return "Video bug report";
+  }
+}
+
+function formatDurationMmSs(durationMs: number): string {
+  const totalSec = Math.max(0, Math.round(durationMs / 1000));
+  return `${String(Math.floor(totalSec / 60)).padStart(2, "0")}:${String(totalSec % 60).padStart(2, "0")}`;
+}
+
 export default function EditorApp() {
   const editorRef = useRef<AnnotationEditorHandle | null>(null);
+  const isVideoReviewMode =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("mode") === "video-review";
 
   const [loading, setLoading] = useState(true);
   const [capture, setCapture] = useState<CaptureContext | null>(null);
+  const [videoReview, setVideoReview] = useState<PendingVideoRecording | null>(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
+  const [uploadedVideoUrls, setUploadedVideoUrls] = useState<{
+    videoUrl: string;
+    posterUrl: string;
+  } | null>(null);
   const [apiUrl, setApiUrl] = useState("");
   const [token, setToken] = useState<string | null>(null);
 
@@ -51,7 +80,7 @@ export default function EditorApp() {
   const [description, setDescription] = useState("");
   const [severity, setSeverity] = useState("medium");
   const [submitting, setSubmitting] = useState(false);
-  const [submitStep, setSubmitStep] = useState<"saving" | "ai" | "github" | null>(null);
+  const [submitStep, setSubmitStep] = useState<"uploading" | "saving" | "ai" | "github" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [generateAiReportEnabled, setGenerateAiReportEnabled] = useState(true);
@@ -141,25 +170,42 @@ export default function EditorApp() {
   }
 
   useEffect(() => {
+    if (!videoReview?.videoBlob) {
+      setVideoPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(videoReview.videoBlob);
+    setVideoPreviewUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [videoReview]);
+
+  useEffect(() => {
     async function init() {
-      const [pending, session, prefs, cached] = await Promise.all([
-        getPendingCapture(),
+      const [pending, pendingRecording, session, prefs, cached] = await Promise.all([
+        isVideoReviewMode ? Promise.resolve(null) : getPendingCapture(),
+        isVideoReviewMode ? getPendingRecording().catch(() => null) : Promise.resolve(null),
         getAuthSession(),
         getSelectionPrefs(),
         getCachedSidepanelData(),
       ]);
 
       setCapture(pending);
+      setVideoReview(pendingRecording);
       setApiUrl(session.apiUrl);
       setToken(session.token);
       setGenerateAiReportEnabled(prefs.generateAiReport);
       setCreateGithubIssue(prefs.createGithubIssue);
       setRepoByProject(prefs.githubRepoByProject);
 
+      const preferredWs = pendingRecording?.workspaceId ?? prefs.workspaceId ?? undefined;
+      const preferredProj = pendingRecording?.projectId ?? prefs.projectId ?? undefined;
+
       if (cached.workspaces.length > 0) {
         setWorkspaces(cached.workspaces);
         const wsId =
-          cached.workspaces.find((w) => w.id === prefs.workspaceId)?.id ||
+          cached.workspaces.find((w) => w.id === preferredWs)?.id ||
           cached.workspaces[0]?.id ||
           "";
         if (wsId) {
@@ -168,7 +214,7 @@ export default function EditorApp() {
           if (cachedProjs.length > 0) {
             setProjects(cachedProjs);
             const pId =
-              cachedProjs.find((p) => p.id === prefs.projectId)?.id ||
+              cachedProjs.find((p) => p.id === preferredProj)?.id ||
               cachedProjs[0]?.id ||
               "";
             setProjectId(pId);
@@ -181,7 +227,9 @@ export default function EditorApp() {
         }
       }
 
-      if (pending) {
+      if (pendingRecording) {
+        setTitle(pendingRecording.title || defaultVideoTitle(pendingRecording.pageUrl));
+      } else if (pending) {
         setTitle(
           pending.pageTitle
             ? `Bug on ${pending.pageTitle.slice(0, 80)}`
@@ -194,8 +242,8 @@ export default function EditorApp() {
           await syncWorkspacesAndProjects(
             session.apiUrl,
             session.token,
-            prefs.workspaceId ?? undefined,
-            prefs.projectId ?? undefined,
+            preferredWs,
+            preferredProj,
             prefs.githubRepoByProject
           );
         } catch (err) {
@@ -251,35 +299,166 @@ export default function EditorApp() {
       let reportUrl = createdReportUrl;
 
       if (!reportId) {
-        if (!capture || !editorRef.current) {
-          setError("Missing capture data.");
-          setSubmitting(false);
-          return;
+        if (isVideoReviewMode) {
+          if (!videoReview) {
+            setError("Missing recorded video data.");
+            setSubmitting(false);
+            return;
+          }
+          const base = apiUrl.replace(/\/+$/, "");
+          let mediaUrls = uploadedVideoUrls;
+          if (!mediaUrls) {
+            setSubmitStep("uploading");
+            const urlRes = await fetch(`${base}/api/reports/upload-urls`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                video_content_type: "video/webm",
+                video_size_bytes: videoReview.videoBlob.size,
+                poster_content_type: "image/png",
+              }),
+            });
+            if (!urlRes.ok) {
+              const errData = await urlRes.json().catch(() => ({}));
+              throw new Error(
+                errData?.detail || `Failed to prepare video upload (${urlRes.status})`
+              );
+            }
+            const uploadData = (await urlRes.json()) as {
+              video_upload_url: string;
+              video_public_url: string;
+              poster_upload_url: string;
+              poster_public_url: string;
+            };
+            const [videoPut, posterPut] = await Promise.all([
+              fetch(uploadData.video_upload_url, {
+                method: "PUT",
+                headers: { "Content-Type": "video/webm" },
+                body: videoReview.videoBlob,
+              }),
+              fetch(uploadData.poster_upload_url, {
+                method: "PUT",
+                headers: { "Content-Type": "image/png" },
+                body: videoReview.posterBlob,
+              }),
+            ]);
+            if (!videoPut.ok) {
+              throw new Error(`Video upload failed (${videoPut.status})`);
+            }
+            if (!posterPut.ok) {
+              throw new Error(`Poster upload failed (${posterPut.status})`);
+            }
+            mediaUrls = {
+              videoUrl: uploadData.video_public_url,
+              posterUrl: uploadData.poster_public_url,
+            };
+            setUploadedVideoUrls(mediaUrls);
+          }
+
+          setSubmitStep("saving");
+          const env = videoReview.telemetry.env || {};
+          const browserMeta = collectBrowserMetadata();
+          const width = typeof env.width === "number" && env.width > 0 ? env.width : 0;
+          const height = typeof env.height === "number" && env.height > 0 ? env.height : 0;
+          const dpr =
+            typeof env.devicePixelRatio === "number" && env.devicePixelRatio > 0
+              ? env.devicePixelRatio
+              : 1;
+          const viewportInfo =
+            width > 0 && height > 0
+              ? { width, height, devicePixelRatio: dpr }
+              : typeof env.viewport === "string" && env.viewport.includes("x")
+                ? (() => {
+                    const [wStr, hStr] = env.viewport.split("x");
+                    const w = Number(wStr) || 0;
+                    const h = Number(hStr) || 0;
+                    return w > 0 && h > 0 ? { width: w, height: h, devicePixelRatio: dpr } : {};
+                  })()
+                : {};
+          const browserInfo = {
+            userAgent: String(env.userAgent || env.user_agent || browserMeta.userAgent),
+            platform: String(env.platform || env.os || browserMeta.platform),
+            language: String(env.language || browserMeta.language),
+          };
+          const consoleErrors = videoReview.telemetry.console
+            .filter((c) =>
+              ["error", "pageerror", "unhandledrejection"].includes(String(c.level))
+            )
+            .map((c) => ({
+              message: String(c.message || "Console error"),
+              source: typeof c.source === "string" ? c.source : undefined,
+              line: typeof c.line === "number" ? c.line : undefined,
+              timestamp: Date.now(),
+            }));
+
+          const repRes = await fetch(`${base}/api/workspaces/${workspaceId}/reports`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              project_id: projectId,
+              title: title.trim() || defaultVideoTitle(videoReview.pageUrl),
+              description: description.trim() || undefined,
+              severity,
+              page_url: videoReview.pageUrl || undefined,
+              browser_info: browserInfo,
+              viewport_info: viewportInfo,
+              console_errors: consoleErrors,
+              media_type: "video",
+              duration_ms: videoReview.durationMs,
+              video_url: mediaUrls.videoUrl,
+              poster_url: mediaUrls.posterUrl,
+              telemetry: videoReview.telemetry,
+            }),
+          });
+          if (!repRes.ok) {
+            const errData = await repRes.json().catch(() => ({}));
+            throw new Error(
+              errData?.detail || `Failed to save video report (${repRes.status})`
+            );
+          }
+          const created = (await repRes.json()) as { id: string };
+          reportId = created.id;
+          reportUrl = `${WEB_APP_URL}/workspaces/${workspaceId}/reports/${created.id}`;
+          setCreatedReportId(reportId);
+          setCreatedReportUrl(reportUrl);
+          await deletePendingRecording().catch(() => {});
+        } else {
+          if (!capture || !editorRef.current) {
+            setError("Missing capture data.");
+            setSubmitting(false);
+            return;
+          }
+          setSubmitStep("saving");
+          const blob = await editorRef.current.exportWebPBlob();
+          const created = await submitBugReport({
+            baseUrl: apiUrl,
+            token,
+            workspaceId,
+            projectId,
+            title: title.trim() || "Visual bug report",
+            description: description.trim(),
+            severity,
+            pageUrl: capture.pageUrl,
+            browserInfo: capture.browserInfo,
+            viewportInfo: capture.viewportInfo,
+            consoleErrors: capture.consoleErrors,
+            screenshotBlob: blob,
+          });
+          reportId = created.id;
+          reportUrl = `${WEB_APP_URL}/workspaces/${workspaceId}/reports/${created.id}`;
+          setCreatedReportId(reportId);
+          setCreatedReportUrl(reportUrl);
+          await clearPendingCapture();
         }
-        setSubmitStep("saving");
-        const blob = await editorRef.current.exportWebPBlob();
-        const created = await submitBugReport({
-          baseUrl: apiUrl,
-          token,
-          workspaceId,
-          projectId,
-          title: title.trim() || "Visual bug report",
-          description: description.trim(),
-          severity,
-          pageUrl: capture.pageUrl,
-          browserInfo: capture.browserInfo,
-          viewportInfo: capture.viewportInfo,
-          consoleErrors: capture.consoleErrors,
-          screenshotBlob: blob,
-        });
-        reportId = created.id;
-        reportUrl = `${WEB_APP_URL}/workspaces/${workspaceId}/reports/${created.id}`;
-        setCreatedReportId(reportId);
-        setCreatedReportUrl(reportUrl);
-        await clearPendingCapture();
       }
 
-      if (generateAiReportEnabled && !aiDone) {
+      if (!isVideoReviewMode && generateAiReportEnabled && !aiDone) {
         setSubmitStep("ai");
         await generateAiReport(apiUrl, token, workspaceId, reportId);
         setAiDone(true);
@@ -287,7 +466,7 @@ export default function EditorApp() {
 
       if (createGithubIssue && selectedRepo && !githubDone) {
         setSubmitStep("github");
-        if (generateAiReportEnabled) {
+        if (!isVideoReviewMode && generateAiReportEnabled) {
           await markAiReportReviewed(apiUrl, token, workspaceId, reportId);
         }
         const gh = await exportReportToGitHub(
@@ -340,15 +519,19 @@ export default function EditorApp() {
     );
   }
 
-  if (!capture && !createdReportId) {
+  if (!capture && !videoReview && !createdReportId) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">
         <div className="surface-elevated max-w-sm rounded-lg border border-border p-5">
           <p className="text-[13px] font-medium text-foreground">
-            No pending screenshot capture found.
+            {isVideoReviewMode
+              ? "No pending screen recording found."
+              : "No pending screenshot capture found."}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Open the BugSnap side panel and capture or snip a page first.
+            {isVideoReviewMode
+              ? "Open the BugSnap side panel and record a tab first."
+              : "Open the BugSnap side panel and capture or snip a page first."}
           </p>
         </div>
       </div>
@@ -367,6 +550,7 @@ export default function EditorApp() {
             token={token}
             githubIssueUrl={githubIssueUrl}
             githubIssueNumber={githubIssueNumber}
+            mediaType={isVideoReviewMode ? "video" : "screenshot"}
             onNewCapture={() => window.close()}
           />
         </div>
@@ -389,22 +573,55 @@ export default function EditorApp() {
             BugSnap
           </span>
           <span className="font-mono text-[11px] text-muted-foreground">
-            / editor
+            {isVideoReviewMode ? "/ video review" : "/ editor"}
           </span>
         </div>
         <button
           type="button"
-          onClick={() => window.close()}
+          onClick={() => {
+            if (isVideoReviewMode) {
+              void deletePendingRecording().catch(() => {});
+            }
+            window.close();
+          }}
           className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-secondary/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-          Discard
+          {isVideoReviewMode ? "Discard / Retake" : "Discard"}
         </button>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <main className="flex min-h-0 flex-1 flex-col bg-background p-3.5 sm:p-4">
-          {capture ? (
+          {isVideoReviewMode && videoReview && videoPreviewUrl ? (
+            <div className="flex h-full flex-col gap-3">
+              <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border border-border bg-black">
+                <video
+                  src={videoPreviewUrl}
+                  controls
+                  muted
+                  playsInline
+                  className="h-full max-h-[calc(100vh-140px)] w-full object-contain"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span className="rounded border border-border bg-card px-2.5 py-1 text-foreground/90">
+                  Duration: {formatDurationMmSs(videoReview.durationMs)}
+                </span>
+                <span className="rounded border border-border bg-card px-2.5 py-1 text-foreground/90">
+                  {(videoReview.videoBlob.size / (1024 * 1024)).toFixed(2)} MB
+                </span>
+                <span className="rounded border border-border bg-card px-2.5 py-1 text-foreground/90">
+                  Debug logs:{" "}
+                  {videoReview.telemetry.console.length +
+                    videoReview.telemetry.network.length}
+                </span>
+                <span className="rounded border border-border bg-card px-2.5 py-1 text-foreground/90">
+                  Actions: {videoReview.telemetry.actions.length}
+                </span>
+              </div>
+            </div>
+          ) : capture ? (
             <AnnotationEditor
               ref={editorRef}
               imageDataUrl={capture.dataUrl}
@@ -614,10 +831,20 @@ export default function EditorApp() {
                   {capture.consoleErrors.length}
                 </div>
               </div>
+            ) : videoReview ? (
+              <div className="space-y-1 rounded-md border border-border bg-background p-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <div className="truncate text-foreground/90">
+                  URL: {videoReview.pageUrl || "N/A"}
+                </div>
+                <div>
+                  Viewport: {String(videoReview.telemetry.env?.viewport || "N/A")} · Browser:{" "}
+                  {String(videoReview.telemetry.env?.browser || "Chrome")}
+                </div>
+              </div>
             ) : null}
 
             <ReportOptions
-              generateAiReport={generateAiReportEnabled}
+              generateAiReport={isVideoReviewMode ? false : generateAiReportEnabled}
               onToggleAiReport={(val) => {
                 setGenerateAiReportEnabled(val);
                 void setSelectionPrefs({ generateAiReport: val });
@@ -652,6 +879,7 @@ export default function EditorApp() {
                 }
               }}
               selectClass={selectClass}
+              hideAiToggle={isVideoReviewMode}
             />
 
             <button
@@ -665,16 +893,22 @@ export default function EditorApp() {
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
               {submitting
-                ? submitStep === "ai"
-                  ? "Generating AI Report…"
-                  : submitStep === "github"
-                  ? "Creating GitHub Issue…"
-                  : "Saving Report…"
+                ? submitStep === "uploading"
+                  ? "Uploading Video…"
+                  : submitStep === "ai"
+                    ? "Generating AI Report…"
+                    : submitStep === "github"
+                      ? "Creating GitHub Issue…"
+                      : "Saving Report…"
                 : createGithubIssue
-                ? "Create GitHub Issue"
-                : generateAiReportEnabled
-                ? "Send & Draft AI Report"
-                : "Send Report"}
+                  ? isVideoReviewMode
+                    ? "Submit & Create Issue"
+                    : "Create GitHub Issue"
+                  : isVideoReviewMode
+                    ? "Submit Video Report"
+                    : generateAiReportEnabled
+                      ? "Send & Draft AI Report"
+                      : "Send Report"}
             </button>
             {createGithubIssue && !selectedRepo ? (
               <p className="text-center text-[11px] text-zinc-400">

@@ -106,7 +106,7 @@ export default function LandingPage() {
             <ExtensionDownloadModal className="w-full cursor-pointer transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto" />
           </div>
           <p className="mt-3 font-mono text-[11px] text-muted-foreground">
-            Chrome · Brave · Arc · Edge
+            Chrome · Brave · Arc
           </p>
         </section>
 

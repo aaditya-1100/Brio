@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { Bug, ExternalLink, Search } from "lucide-react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Bug, ExternalLink, Film, Play, Search, X } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadingSkeleton } from "@/components/shared/loading";
@@ -47,8 +47,11 @@ const SEVERITY_VARIANT: Record<
   unknown: "secondary",
 };
 
-export default function ReportsListPage() {
+function ReportsListContent() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const projectIdFilter = searchParams.get("project_id") || "";
   const [reports, setReports] = useState<Report[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
@@ -70,6 +73,7 @@ export default function ReportsListPage() {
         search: debouncedSearch || undefined,
         status: statusFilter !== "all" ? statusFilter : undefined,
         severity: severityFilter !== "all" ? severityFilter : undefined,
+        project_id: projectIdFilter || undefined,
       })
       .then((res) => {
         if (!active) return;
@@ -82,7 +86,7 @@ export default function ReportsListPage() {
     return () => {
       active = false;
     };
-  }, [workspaceId, debouncedSearch, statusFilter, severityFilter]);
+  }, [workspaceId, debouncedSearch, statusFilter, severityFilter, projectIdFilter]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -131,6 +135,16 @@ export default function ReportsListPage() {
             <SelectItem value="unknown">Unknown</SelectItem>
           </SelectContent>
         </Select>
+        {projectIdFilter ? (
+          <button
+            type="button"
+            onClick={() => router.push(`/workspaces/${workspaceId}/reports`)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary/80"
+          >
+            <span>Filtered by project</span>
+            <X className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
 
       {loading ? (
@@ -154,6 +168,25 @@ export default function ReportsListPage() {
                   aria-hidden="true"
                   className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[report.status] || "bg-zinc-500"}`}
                 />
+                {report.media_type === "video" || report.video_url ? (
+                  <div className="relative h-9 w-14 shrink-0 overflow-hidden rounded border border-border bg-black">
+                    {report.poster_url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={report.poster_url}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-secondary/40 text-muted-foreground">
+                        <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                      </div>
+                    )}
+                    <span className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-white">
+                      <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+                    </span>
+                  </div>
+                ) : null}
                 <span className="hidden shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
                   {report.id.slice(0, 6).toUpperCase()}
                 </span>
@@ -196,5 +229,13 @@ export default function ReportsListPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function ReportsListPage() {
+  return (
+    <Suspense fallback={<LoadingSkeleton rows={4} />}>
+      <ReportsListContent />
+    </Suspense>
   );
 }

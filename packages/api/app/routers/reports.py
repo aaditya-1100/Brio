@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -18,6 +19,8 @@ from app.routers.attachments import serialize_attachment
 from app.schemas.report import (
     PublicAttachmentResponse,
     PublicReportResponse,
+    RecordingUploadUrlRequest,
+    RecordingUploadUrlResponse,
     ReportCreate,
     ReportListResponse,
     ReportResponse,
@@ -26,7 +29,12 @@ from app.schemas.report import (
     ShareCreateRequest,
 )
 from app.services.sanitization import sanitize_console_errors, sanitize_url
-from app.services.storage_service import create_signed_url, delete_stored_object
+from app.services.storage_service import (
+    create_recording_upload_urls,
+    create_signed_url,
+    delete_stored_object,
+    resolve_recording_media_url,
+)
 
 router = APIRouter(tags=["reports"])
 
@@ -34,7 +42,52 @@ router = APIRouter(tags=["reports"])
 async def _serialize_report(report: Report) -> ReportResponse:
     resp = ReportResponse.model_validate(report)
     resp.attachments = [await serialize_attachment(att) for att in report.attachments]
+    if resp.media_type == "video":
+        resp.video_url = await resolve_recording_media_url(report.video_url)
+        resp.poster_url = await resolve_recording_media_url(report.poster_url)
     return resp
+
+
+def _sanitize_telemetry(telemetry: dict | None) -> dict | None:
+    if not isinstance(telemetry, dict):
+        return None
+    env = telemetry.get("env") if isinstance(telemetry.get("env"), dict) else {}
+    console = telemetry.get("console") if isinstance(telemetry.get("console"), list) else []
+    network = telemetry.get("network") if isinstance(telemetry.get("network"), list) else []
+    actions = telemetry.get("actions") if isinstance(telemetry.get("actions"), list) else []
+
+    sensitive_header_keys = {"authorization", "cookie", "set-cookie", "x-api-key", "api-key", "x-auth-token"}
+    sanitized_network = []
+    for entry in network[:300]:
+        if not isinstance(entry, dict):
+            continue
+        item = dict(entry)
+        if isinstance(item.get("headers"), dict):
+            item["headers"] = {
+                k: ("[REDACTED]" if str(k).lower() in sensitive_header_keys else v)
+                for k, v in item["headers"].items()
+            }
+        sanitized_network.append(item)
+
+    return {
+        "env": env,
+        "console": console[:500],
+        "network": sanitized_network,
+        "actions": actions[:300],
+    }
+
+
+@router.post(
+    "/api/reports/upload-urls",
+    response_model=RecordingUploadUrlResponse,
+    dependencies=[Depends(rate_limit_report)],
+)
+async def create_video_upload_urls(
+    _body: RecordingUploadUrlRequest,
+    current_user: User = Depends(get_current_user),
+) -> RecordingUploadUrlResponse:
+    urls = await create_recording_upload_urls(str(current_user.id))
+    return RecordingUploadUrlResponse(**urls)
 
 
 def _as_utc(dt: datetime | None) -> datetime | None:
@@ -79,6 +132,11 @@ async def create_report(
         browser_info=body.browser_info,
         viewport_info=body.viewport_info,
         console_errors=sanitize_console_errors(body.console_errors),
+        media_type=body.media_type,
+        duration_ms=body.duration_ms,
+        poster_url=body.poster_url,
+        video_url=body.video_url,
+        telemetry=_sanitize_telemetry(body.telemetry) if body.media_type == "video" else None,
         status="new",
     )
     db.add(report)
@@ -141,6 +199,9 @@ async def list_reports(
         resp = ReportResponse.model_validate(r)
         resp.console_errors = []
         resp.attachments = []
+        if resp.media_type == "video":
+            resp.poster_url = await resolve_recording_media_url(r.poster_url)
+            resp.video_url = await resolve_recording_media_url(r.video_url)
         items.append(resp)
     return ReportListResponse(
         items=items,
@@ -379,6 +440,73 @@ async def get_shared_report(
         reproduction_steps=report.reproduction_steps,
         severity=report.severity,
         status=report.status,
+        media_type=report.media_type,
+        duration_ms=report.duration_ms,
+        poster_url=await resolve_recording_media_url(report.poster_url) if report.media_type == "video" else None,
+        video_url=await resolve_recording_media_url(report.video_url) if report.media_type == "video" else None,
+        telemetry=report.telemetry if report.media_type == "video" else None,
+        page_url=report.page_url if report.media_type == "video" else None,
+        browser_info=report.browser_info if report.media_type == "video" else {},
+        viewport_info=report.viewport_info if report.media_type == "video" else {},
         created_at=report.created_at,
         attachments=public_attachments,
+    )
+
+
+@router.get(
+    "/api/share/{share_token}/poster",
+    dependencies=[Depends(rate_limit_share)],
+)
+async def get_shared_report_poster(
+    share_token: str,
+    db: AsyncSession = Depends(get_db),
+) -> RedirectResponse:
+    share_headers = {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+    }
+
+    res = await db.execute(select(Report).where(Report.share_token == share_token))
+    report = res.scalar_one_or_none()
+    if report is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared report not found",
+            headers=share_headers,
+        )
+
+    if report.share_revoked_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Shared report link has been revoked",
+            headers=share_headers,
+        )
+
+    exp = _as_utc(report.share_expires_at)
+    if exp is not None and exp <= utc_now():
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Shared report link has expired",
+            headers=share_headers,
+        )
+
+    if not report.poster_url:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Poster not found",
+            headers=share_headers,
+        )
+
+    signed_url = await resolve_recording_media_url(report.poster_url, expires_in=300)
+    if not signed_url:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Poster not available",
+            headers=share_headers,
+        )
+
+    return RedirectResponse(
+        url=signed_url,
+        status_code=status.HTTP_302_FOUND,
+        headers=share_headers,
     )

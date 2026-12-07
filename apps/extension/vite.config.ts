@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         sidepanel: resolve(__dirname, "sidepanel.html"),
         editor: resolve(__dirname, "editor.html"),
+        offscreen: resolve(__dirname, "offscreen.html"),
         "service-worker": resolve(__dirname, "src/background/service-worker.ts"),
       },
       output: {

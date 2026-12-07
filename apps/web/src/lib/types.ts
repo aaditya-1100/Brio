@@ -97,6 +97,37 @@ export interface PublicAttachment {
   signed_url: string;
 }
 
+export interface TelemetryConsoleEntry {
+  tMs: number;
+  level: string;
+  message: string;
+}
+
+export interface TelemetryNetworkEntry {
+  tMs: number;
+  method: string;
+  url: string;
+  status: number;
+  durationMs?: number;
+  failed?: boolean;
+  error?: string;
+}
+
+export interface TelemetryActionEntry {
+  tMs: number;
+  type: string;
+  selector?: string;
+  label?: string;
+  url?: string;
+}
+
+export interface TelemetryData {
+  env?: Record<string, unknown>;
+  console?: TelemetryConsoleEntry[];
+  network?: TelemetryNetworkEntry[];
+  actions?: TelemetryActionEntry[];
+}
+
 export interface PublicReport {
   title: string;
   description: string | null;
@@ -105,6 +136,14 @@ export interface PublicReport {
   reproduction_steps: string | null;
   severity: ReportSeverity;
   status: ReportStatus;
+  media_type?: "screenshot" | "video";
+  duration_ms?: number | null;
+  poster_url?: string | null;
+  video_url?: string | null;
+  telemetry?: TelemetryData | null;
+  page_url?: string | null;
+  browser_info?: Record<string, unknown>;
+  viewport_info?: Record<string, unknown>;
   created_at: string;
   attachments: PublicAttachment[];
 }
@@ -125,6 +164,11 @@ export interface Report {
   browser_info: Record<string, unknown>;
   viewport_info: Record<string, unknown>;
   console_errors: unknown[];
+  media_type?: "screenshot" | "video";
+  duration_ms?: number | null;
+  poster_url?: string | null;
+  video_url?: string | null;
+  telemetry?: TelemetryData | null;
   ai_generated_content: Record<string, unknown> | null;
   ai_reviewed: boolean;
   share_token: string | null;

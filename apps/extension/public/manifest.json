@@ -7,7 +7,10 @@
     "activeTab",
     "sidePanel",
     "storage",
-    "scripting"
+    "scripting",
+    "tabCapture",
+    "offscreen",
+    "tabs"
   ],
   "host_permissions": [
     "<all_urls>"

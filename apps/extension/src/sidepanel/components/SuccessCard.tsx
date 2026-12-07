@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, CheckCircle2, Copy, ExternalLink, Loader2, Share2 } from "lucide-react";
 import { createOrGetPublicShareLink } from "../../lib/api";
 
@@ -10,6 +10,7 @@ interface SuccessCardProps {
   token?: string | null;
   githubIssueUrl: string | null;
   githubIssueNumber: number | null;
+  mediaType?: "screenshot" | "video";
   onNewCapture: () => void;
 }
 
@@ -21,17 +22,39 @@ export function SuccessCard({
   token,
   githubIssueUrl,
   githubIssueNumber,
+  mediaType = "screenshot",
   onNewCapture,
 }: SuccessCardProps) {
+  const [autoCopied, setAutoCopied] = useState(false);
   const [copied, setCopied] = useState(false);
   const [publicShareUrl, setPublicShareUrl] = useState<string | null>(null);
   const [publicCopied, setPublicCopied] = useState(false);
   const [publicLoading, setPublicLoading] = useState(false);
   const [publicError, setPublicError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    if (!reportUrl || !navigator.clipboard?.writeText) {
+      setAutoCopied(false);
+      return;
+    }
+    navigator.clipboard
+      .writeText(reportUrl)
+      .then(() => {
+        if (active) setAutoCopied(true);
+      })
+      .catch(() => {
+        if (active) setAutoCopied(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reportUrl]);
+
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(reportUrl);
+      setAutoCopied(true);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -69,8 +92,23 @@ export function SuccessCard({
         Report submitted
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Your screenshot and context are saved to BugSnap.
+        {mediaType === "video"
+          ? "Your video recording and debug logs are saved to BugSnap."
+          : "Your screenshot and context are saved to BugSnap."}
       </p>
+
+      <div className="mt-2.5 flex justify-center">
+        {autoCopied ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">
+            <Check className="h-3 w-3" aria-hidden="true" />
+            Link copied to clipboard
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            Ready to share
+          </span>
+        )}
+      </div>
 
       <div className="mt-4 space-y-2">
         <div className="flex gap-1.5">
@@ -81,7 +119,7 @@ export function SuccessCard({
             className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            Open BugSnap Report
+            Open Report
           </a>
           <button
             type="button"
@@ -94,7 +132,7 @@ export function SuccessCard({
             ) : (
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            {copied ? "Copied" : "Copy Link"}
+            {copied ? "Copied!" : "Copy Link"}
           </button>
         </div>
 
@@ -114,7 +152,7 @@ export function SuccessCard({
               ) : (
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {publicCopied ? "Public Link Copied ✓" : "Copy Public Share Link"}
+              {publicCopied ? "Public Link Copied!" : "Copy Public Share Link"}
             </button>
             {publicError ? (
               <p className="mt-1 text-[11px] text-red-400">{publicError}</p>

@@ -13,14 +13,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-const RELEASES_URL =
+export const RELEASES_URL =
   "https://github.com/aaditya-1100/Bugsnap/releases/latest";
 
-// Toggle on once approved in Chrome Web Store; Edge Add-ons is live
+// Toggle on once approved in Chrome Web Store
 export const CHROME_STORE_URL: string | null = null;
-export const EDGE_STORE_URL: string =
-  process.env.NEXT_PUBLIC_EDGE_STORE_URL ||
-  "https://microsoftedge.microsoft.com/addons/detail/jknjdbnoegdelnjfllnpghamnkkfnoek";
 
 const INSTALL_STEPS = [
   {
@@ -121,26 +118,9 @@ export function ExtensionDownloadModal({
                 </a>
               </Button>
             ) : null}
-            {EDGE_STORE_URL ? (
-              <Button
-                size="lg"
-                variant={CHROME_STORE_URL ? "outline" : "default"}
-                className="w-full"
-                asChild
-              >
-                <a
-                  href={EDGE_STORE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Install from Edge Add-ons
-                  <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
-                </a>
-              </Button>
-            ) : null}
             <Button
               size="lg"
-              variant={CHROME_STORE_URL || EDGE_STORE_URL ? "outline" : "default"}
+              variant={CHROME_STORE_URL ? "outline" : "default"}
               className="w-full"
               asChild
             >
@@ -151,7 +131,7 @@ export function ExtensionDownloadModal({
               </a>
             </Button>
             <p className="text-center font-mono text-[11px] text-muted-foreground">
-              Chrome · Brave · Arc · Edge
+              Chrome · Brave · Arc
             </p>
           </div>
         </div>

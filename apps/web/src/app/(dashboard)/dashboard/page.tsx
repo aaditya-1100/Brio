@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Bug, ExternalLink, FolderKanban, Layers, Plus } from "lucide-react";
 
 import { useDashboard } from "@/components/layout/dashboard-context";
-import { EDGE_STORE_URL } from "@/components/marketing/extension-download-modal";
+import { RELEASES_URL } from "@/components/marketing/extension-download-modal";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -117,7 +117,7 @@ export default function DashboardPage() {
                 prefetch={true}
                 className="block rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
-                <Card className="surface-elevated transition-colors hover:border-white/[0.16] hover:bg-secondary/60">
+                <Card className="surface-elevated cursor-pointer transition-colors hover:border-white/[0.16] hover:bg-secondary/60">
                   <CardContent className="flex items-center justify-between p-4">
                     <div className="min-w-0">
                       <div className="truncate text-[13px] font-medium text-foreground">
@@ -149,19 +149,22 @@ export default function DashboardPage() {
                 BugSnap Capture Chrome Extension
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Capture or snip any webpage, pixelate sensitive info, and open
-                directly in the full-screen editor.
+                Capture screenshots or record tab videos with debug logs, then
+                send directly to BugSnap or GitHub.
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-muted-foreground/80">
+                Load unpacked from GitHub · Sign in directly in the extension
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" asChild>
               <a
-                href={EDGE_STORE_URL}
+                href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Install for Edge
+                Install for Chrome
                 <ExternalLink className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
               </a>
             </Button>

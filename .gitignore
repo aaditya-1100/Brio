@@ -56,3 +56,17 @@ coverage/
 .env*
 
 *.zip
+
+# Local handoffs, agent files & uploads
+.agents/
+uploads/
+GEMINI.md
+HANDOFF.md
+BUGSNAP_ANTIGRAVITY_HANDOFF.md
+Gemini Neon Handoff.md
+new_gemini_chat_handoff.md
+skills-lock.json
+Bugsnap logo.png
+
+# Vercel CLI local files
+.env.local

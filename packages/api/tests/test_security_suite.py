@@ -31,6 +31,7 @@ from app.services.ai_service import GeminiProvider, ReportContext, StructuredRep
 from app.services.crypto_service import decrypt_token, encrypt_token
 from app.services.sanitization import sanitize_console_errors, sanitize_url, scrub_secrets
 from app.services.storage_service import LOCAL_UPLOAD_DIR, sign_local_attachment_token
+from tests.conftest import assert_sqlite_test_engine
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -45,10 +46,12 @@ async def setup_db():
         github_limiter,
     ):
         limiter._hits.clear()
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield
+    assert_sqlite_test_engine(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 
@@ -221,8 +224,23 @@ async def test_04_public_share_minimization_and_headers(monkeypatch):
             "status",
             "created_at",
             "attachments",
+            "media_type",
+            "duration_ms",
+            "poster_url",
+            "video_url",
+            "telemetry",
+            "page_url",
+            "browser_info",
+            "viewport_info",
         }
-        assert "page_url" not in body
+        assert body["media_type"] == "screenshot"
+        assert body["page_url"] is None
+        assert body["telemetry"] is None
+        assert body["video_url"] is None
+        assert body["poster_url"] is None
+        assert body["duration_ms"] is None
+        assert body["browser_info"] == {}
+        assert body["viewport_info"] == {}
         assert "reporter_id" not in body
         assert "workspace_id" not in body
         assert "console_errors" not in body
@@ -596,4 +614,4 @@ def test_16_alembic_version_grants_cleanup():
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "alembic"))
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["006_password_reset_tokens"]
+    assert script.get_heads() == ["008_google_oauth"]
