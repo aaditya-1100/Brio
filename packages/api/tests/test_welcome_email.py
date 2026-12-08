@@ -17,7 +17,7 @@ async def test_send_welcome_email_posts_brevo_payload(monkeypatch):
     monkeypatch.setattr(settings, "EMAIL_FROM", "noreply@bugsnap.dev")
     monkeypatch.setattr(settings, "EMAIL_FROM_NAME", "Brio")
     monkeypatch.setattr(settings, "EMAIL_REPLY_TO", "")
-    monkeypatch.setattr(settings, "FRONTEND_URL", "https://bugsnap-flow.vercel.app")
+    monkeypatch.setattr(settings, "FRONTEND_URL", "https://brio-flow.vercel.app")
 
     mock_response = MagicMock()
     mock_response.raise_for_status = MagicMock()
@@ -39,10 +39,10 @@ async def test_send_welcome_email_posts_brevo_payload(monkeypatch):
     assert payload["to"] == [{"email": "newuser@example.com"}]
     assert payload["subject"] == "Welcome to Brio"
     assert "Hi Alex," in payload["htmlContent"]
-    assert "https://bugsnap-flow.vercel.app" in payload["htmlContent"]
+    assert "https://brio-flow.vercel.app" in payload["htmlContent"]
     assert "https://github.com/aaditya-1100/Bugsnap/issues" in payload["htmlContent"]
     assert "Hi Alex," in payload["textContent"]
-    assert "https://bugsnap-flow.vercel.app" in payload["textContent"]
+    assert "https://brio-flow.vercel.app" in payload["textContent"]
     assert "https://github.com/aaditya-1100/Bugsnap/issues" in payload["textContent"]
     assert "replyTo" not in payload
     mock_response.raise_for_status.assert_called_once()
@@ -55,7 +55,7 @@ async def test_send_welcome_email_escapes_html_and_sets_reply_to(monkeypatch):
     monkeypatch.setattr(settings, "EMAIL_FROM", "noreply@bugsnap.dev")
     monkeypatch.setattr(settings, "EMAIL_FROM_NAME", "Brio")
     monkeypatch.setattr(settings, "EMAIL_REPLY_TO", "support@bugsnap.dev")
-    monkeypatch.setattr(settings, "FRONTEND_URL", "https://bugsnap-flow.vercel.app")
+    monkeypatch.setattr(settings, "FRONTEND_URL", "https://brio-flow.vercel.app")
 
     mock_response = MagicMock()
     mock_response.raise_for_status = MagicMock()

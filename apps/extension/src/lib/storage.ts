@@ -17,7 +17,7 @@ const KEYS = {
 } as const;
 
 export const DEFAULT_API_URL = "https://bugsnap-api-sandy.vercel.app";
-export const WEB_APP_URL = "https://bugsnap-flow.vercel.app";
+export const WEB_APP_URL = "https://brio-flow.vercel.app";
 
 export async function getAuthSession(): Promise<{
   token: string | null;

@@ -245,7 +245,7 @@ async def export_report_to_github(
 
         total_sec = max(0, (report.duration_ms or 0) // 1000)
         mm_ss = f"{total_sec // 60:02d}:{total_sec % 60:02d}"
-        frontend_base = (settings.FRONTEND_URL or "https://bugsnap-flow.vercel.app").rstrip("/")
+        frontend_base = (settings.FRONTEND_URL or "https://brio-flow.vercel.app").rstrip("/")
         share_url = (
             f"{frontend_base}/share/{report.share_token}"
             if report.share_token
@@ -345,7 +345,7 @@ async def export_report_to_github(
                 att_links.append(f"- [{att.file_name}]({signed_url})")
             sections.append("### Evidence\n" + "\n".join(att_links))
 
-    sections.append("---\n*Reported with [Brio](https://bugsnap-flow.vercel.app)*")
+    sections.append("---\n*Reported with [Brio](https://brio-flow.vercel.app)*")
     issue_body = "\n\n".join(sections)
 
     issue = await create_github_issue(

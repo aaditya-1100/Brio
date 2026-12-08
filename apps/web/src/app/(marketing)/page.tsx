@@ -22,7 +22,7 @@ import {
 import { JsonLd, type FaqItem } from "@/components/seo/json-ld";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://bugsnap-flow.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://brio-flow.vercel.app";
 
 const SOFTWARE_APP_SCHEMA = {
   "@context": "https://schema.org",

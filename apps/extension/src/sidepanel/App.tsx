@@ -1126,7 +1126,7 @@ export default function App() {
                     type="button"
                     onClick={() =>
                       void chrome.tabs.create({
-                        url: "https://bugsnap-flow.vercel.app/forgot-password",
+                        url: "https://brio-flow.vercel.app/forgot-password",
                       })
                     }
                     className="text-[10px] font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
@@ -1189,7 +1189,7 @@ export default function App() {
                     <span>
                       I agree to the{" "}
                       <a
-                        href="https://bugsnap-flow.vercel.app/terms"
+                        href="https://brio-flow.vercel.app/terms"
                         target="_blank"
                         rel="noreferrer"
                         className="text-foreground underline underline-offset-2"
@@ -1209,7 +1209,7 @@ export default function App() {
                     <span>
                       I have read and understood the{" "}
                       <a
-                        href="https://bugsnap-flow.vercel.app/privacy"
+                        href="https://brio-flow.vercel.app/privacy"
                         target="_blank"
                         rel="noreferrer"
                         className="text-foreground underline underline-offset-2"

@@ -15,7 +15,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://bugsnap-flow.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://brio-flow.vercel.app";
 
 const DEFAULT_TITLE = "Brio — Free Chrome Bug Reporter for GitHub Issues";
 const DEFAULT_DESCRIPTION =

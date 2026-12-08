@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     EMAIL_FROM: str = ""
     EMAIL_FROM_NAME: str = "Brio"
     EMAIL_REPLY_TO: str = ""
-    FRONTEND_URL: str = "https://bugsnap-flow.vercel.app"
+    FRONTEND_URL: str = "https://brio-flow.vercel.app"
     BACKEND_URL: str = "https://bugsnap-api-sandy.vercel.app"
 
     @field_validator("GITHUB_REDIRECT_URI", mode="before")

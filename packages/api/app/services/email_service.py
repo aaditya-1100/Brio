@@ -74,7 +74,7 @@ async def send_welcome_email(to_email: str, user_name: str | None = None) -> Non
     """Send a welcome email to a newly registered user via Brevo."""
     greeting_name = user_name.strip() if user_name and user_name.strip() else "there"
     escaped_greeting_name = html.escape(greeting_name)
-    dashboard_url = (settings.FRONTEND_URL or "https://bugsnap-flow.vercel.app").rstrip("/")
+    dashboard_url = (settings.FRONTEND_URL or "https://brio-flow.vercel.app").rstrip("/")
     issues_url = "https://github.com/aaditya-1100/Bugsnap/issues"
 
     await _send_brevo_email(

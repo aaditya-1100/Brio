@@ -14,7 +14,7 @@ Keep the live URL below easy to replace when Brio moves to a custom domain.
 
 A free, GitHub-first bug reporter for indie developers and small teams.
 
-[![Live App](https://img.shields.io/badge/Live_App-Open_Brio-111111?style=for-the-badge&logo=vercel&logoColor=white)](https://bugsnap-flow.vercel.app)
+[![Live App](https://img.shields.io/badge/Live_App-Open_Brio-111111?style=for-the-badge&logo=vercel&logoColor=white)](https://brio-flow.vercel.app)
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](#install-the-extension)
 [![Stack](https://img.shields.io/badge/Stack-Next.js_%7C_React_%7C_FastAPI-111111?style=for-the-badge)](#tech-stack)
 [![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE)
@@ -25,7 +25,7 @@ A free, GitHub-first bug reporter for indie developers and small teams.
 
 *From a browser capture to a bug report your team can act on.*
 
-[Open Brio](https://bugsnap-flow.vercel.app) · [Install the extension](#install-the-extension) · [Contribute](#contributing)
+[Open Brio](https://brio-flow.vercel.app) · [Install the extension](#install-the-extension) · [Contribute](#contributing)
 
 </div>
 
@@ -107,7 +107,7 @@ This is a workflow comparison, not a claim that the products have identical feat
 
 Brio's extension works with Chromium-based browsers including **Chrome, Brave, Arc, and Edge**.
 
-1. Open the [Brio web app](https://bugsnap-flow.vercel.app) and sign in.
+1. Open the [Brio web app](https://brio-flow.vercel.app) and sign in.
 2. Download the latest extension package from the [GitHub Releases page](https://github.com/aaditya-1100/Brio/releases/latest).
 3. Unzip the package, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted extension folder.
 
@@ -328,6 +328,6 @@ Brio is released under the [MIT License](LICENSE).
 
 If Brio is useful to your workflow, consider giving the project a star.
 
-[Star Brio on GitHub](https://github.com/aaditya-1100/Brio) · [Open the live app](https://bugsnap-flow.vercel.app)
+[Star Brio on GitHub](https://github.com/aaditya-1100/Brio) · [Open the live app](https://brio-flow.vercel.app)
 
 </div>

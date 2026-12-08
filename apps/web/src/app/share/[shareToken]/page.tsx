@@ -158,7 +158,7 @@ export default function SharedReportPage() {
       <footer className="mx-auto max-w-4xl px-4 pb-10 pt-2 sm:px-6">
         <div className="border-t border-border pt-4 text-center">
           <a
-            href="https://bugsnap-flow.vercel.app"
+            href="https://brio-flow.vercel.app"
             target="_blank"
             rel="noreferrer"
             className="text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
