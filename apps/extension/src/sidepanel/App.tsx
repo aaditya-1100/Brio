@@ -1307,31 +1307,6 @@ export default function App() {
                 </>
               )}
             </p>
-
-            <div className="flex items-center justify-center gap-2 pt-1 text-[11px] text-muted-foreground">
-              <span>
-                API:{" "}
-                {(() => {
-                  try {
-                    return new URL(apiUrl).host;
-                  } catch {
-                    return apiUrl;
-                  }
-                })()}
-              </span>
-              {apiUrl !== DEFAULT_API_URL ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setApiUrl(DEFAULT_API_URL);
-                    void chrome.storage?.local?.remove("bugsnap_ext_api_url");
-                  }}
-                  className="text-foreground underline underline-offset-2 hover:opacity-80"
-                >
-                  Reset to prod
-                </button>
-              ) : null}
-            </div>
           </form>
         ) : null}
 
@@ -2155,30 +2130,6 @@ export default function App() {
               setView("capture");
             }}
           />
-        ) : null}
-        {view !== "login" && apiUrl !== DEFAULT_API_URL ? (
-          <div className="mt-3 flex items-center justify-center gap-2 border-t border-border pt-2.5 text-[11px] text-muted-foreground">
-            <span>
-              API:{" "}
-              {(() => {
-                try {
-                  return new URL(apiUrl).host;
-                } catch {
-                  return apiUrl;
-                }
-              })()}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setApiUrl(DEFAULT_API_URL);
-                void chrome.storage?.local?.remove("bugsnap_ext_api_url");
-              }}
-              className="text-foreground underline underline-offset-2 hover:opacity-80"
-            >
-              Reset to prod
-            </button>
-          </div>
         ) : null}
       </div>
     </div>
