@@ -65,8 +65,13 @@ HANDOFF.md
 BUGSNAP_ANTIGRAVITY_HANDOFF.md
 Gemini Neon Handoff.md
 new_gemini_chat_handoff.md
+docs/archive/BUGSNAP_ANTIGRAVITY_HANDOFF.md
+docs/archive/Gemini Neon Handoff.md
+docs/archive/new_gemini_chat_handoff.md
 skills-lock.json
 Bugsnap logo.png
+docs/assets/store/bugsnap-logo.png
+docs/assets/store/bugsnap-extension-store.zip
 
 # Vercel CLI local files
 .env.local
