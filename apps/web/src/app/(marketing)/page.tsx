@@ -31,11 +31,7 @@ const SOFTWARE_APP_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Brio",
-  alternateName: [
-    "Brio Bug Reporter",
-    "Brio Visual Bug Reporter",
-    "Brio — Visual Bug Reporter & 1-Click GitHub Issue Creator",
-  ],
+  alternateName: ["Brio Bug Reporter", "Brio Visual Bug Reporter"],
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Chrome, Web",
   softwareVersion: "0.1.0",

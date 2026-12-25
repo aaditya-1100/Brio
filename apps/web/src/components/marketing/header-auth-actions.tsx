@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 
 function hasCsrfCookie(): boolean {
   if (typeof document === "undefined") return false;
-  return document.cookie
-    .split(";")
-    .some((part) => part.trim().startsWith("bugsnap_csrf="));
+  return document.cookie.split(";").some((part) => {
+    const trimmed = part.trim();
+    if (!trimmed.startsWith("bugsnap_csrf=")) return false;
+    return trimmed.slice("bugsnap_csrf=".length).length > 0;
+  });
 }
 
 export function HeaderAuthActions() {
