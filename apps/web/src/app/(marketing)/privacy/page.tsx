@@ -13,6 +13,28 @@ export const metadata: Metadata = {
     url: "/privacy",
     siteName: "Brio",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "Brio Privacy Policy",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Privacy Policy | Brio",
+    description: "How Brio collects, uses, protects, and deletes your data.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Brio Privacy Policy",
+      },
+    ],
   },
 };
 

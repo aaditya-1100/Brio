@@ -18,7 +18,7 @@ export function Logo({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo-icon.png"
-        alt="Brio"
+        alt="Brio Visual Bug Reporter logo"
         width={size}
         height={size}
         style={{ width: size, height: size }}

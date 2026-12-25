@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 
 export const RELEASES_URL =
-  "https://github.com/aaditya-1100/Bugsnap/releases/latest";
+  "https://github.com/aaditya-1100/Brio/releases/latest";
 
 // Toggle on once approved in Chrome Web Store
 export const CHROME_STORE_URL: string | null = null;

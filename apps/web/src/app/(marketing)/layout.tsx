@@ -1,25 +1,14 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { Logo } from "@/components/ui/logo";
 
-import { Button } from "@/components/ui/button";
 import { ExtensionDownloadModal } from "@/components/marketing/extension-download-modal";
-import { isJwtStructurallyValidAndUnexpired } from "@/lib/auth-cookie";
+import { HeaderAuthActions } from "@/components/marketing/header-auth-actions";
 
-export default async function MarketingLayout({
+export default function MarketingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const cookieStore = await cookies();
-  const sessionToken =
-    cookieStore.get("bugsnap_session")?.value ||
-    cookieStore.get("bugsnap_token")?.value ||
-    "";
-  const isSignedIn = Boolean(
-    sessionToken && isJwtStructurallyValidAndUnexpired(sessionToken)
-  );
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="glass-chrome sticky top-0 z-40 border-b border-border">
@@ -48,7 +37,7 @@ export default async function MarketingLayout({
               Privacy
             </Link>
             <Link
-              href="https://github.com/aaditya-1100/Bugsnap"
+              href="https://github.com/aaditya-1100/Brio"
               target="_blank"
               rel="noreferrer"
               className="hidden transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:inline-block"
@@ -62,20 +51,7 @@ export default async function MarketingLayout({
                 size="sm"
                 className="hidden sm:inline-flex"
               />
-              {isSignedIn ? (
-                <Button size="sm" asChild>
-                  <Link href="/dashboard">Dashboard</Link>
-                </Button>
-              ) : (
-                <>
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link href="/login">Sign in</Link>
-                  </Button>
-                  <Button size="sm" asChild>
-                    <Link href="/signup">Get started</Link>
-                  </Button>
-                </>
-              )}
+              <HeaderAuthActions />
             </div>
           </nav>
         </div>
@@ -156,7 +132,7 @@ export default async function MarketingLayout({
               <ul className="space-y-1.5 text-muted-foreground">
                 <li>
                   <Link
-                    href="https://github.com/aaditya-1100/Bugsnap"
+                    href="https://github.com/aaditya-1100/Brio"
                     target="_blank"
                     rel="noreferrer"
                     className="transition-colors hover:text-foreground"

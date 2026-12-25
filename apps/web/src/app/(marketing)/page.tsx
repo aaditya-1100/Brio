@@ -21,19 +21,29 @@ import {
 } from "@/components/marketing/geo-sections";
 import { JsonLd, type FaqItem } from "@/components/seo/json-ld";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://brio-flow.vercel.app";
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://brio-flow.vercel.app"
+).replace(/\/$/, "");
+
+const GITHUB_REPO_URL = "https://github.com/aaditya-1100/Brio";
 
 const SOFTWARE_APP_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Brio",
-  alternateName: "Brio Bug Reporter",
+  alternateName: [
+    "Brio Bug Reporter",
+    "Brio Visual Bug Reporter",
+    "Brio — Visual Bug Reporter & 1-Click GitHub Issue Creator",
+  ],
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Chrome, Web",
+  softwareVersion: "0.1.0",
   url: SITE_URL,
+  downloadUrl: `${GITHUB_REPO_URL}/releases/latest`,
+  screenshot: `${SITE_URL}/og-image.png`,
   description:
-    "Free Chrome extension and web workspace for developers and student teams to capture annotated screenshots, browser tab video, console logs, and network requests into 1-click GitHub Issues.",
+    "Brio bug reporter is a free Chrome extension for GitHub bug reporting. Capture visual bugs to GitHub Issues with annotated screenshots, browser tab video, console logs, and network telemetry.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -42,24 +52,29 @@ const SOFTWARE_APP_SCHEMA = {
   featureList: [
     "Annotated full-tab and region screenshots",
     "Client-side PII redaction and pixelation before upload",
-    "Browser tab video recording with console and network telemetry",
+    "Browser tab video recording with synchronized console and network telemetry",
     "AI-structured bug report generation",
     "1-click GitHub Issue creation directly from the Chrome sidepanel",
+    "Workspace, project, and revocable public share links",
   ],
+  sameAs: [GITHUB_REPO_URL],
 };
 
 const ORGANIZATION_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Brio",
+  alternateName: "Brio Bug Reporter",
   url: SITE_URL,
   logo: `${SITE_URL}/icon-512.png`,
+  sameAs: [GITHUB_REPO_URL],
 };
 
 const WEBSITE_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "Brio",
+  name: "Brio — Visual Bug Reporter & 1-Click GitHub Issue Creator",
+  alternateName: "Brio Bug Reporter",
   url: SITE_URL,
 };
 
@@ -191,14 +206,18 @@ export default function LandingPage() {
       <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-20 lg:px-8">
         {/* Hero */}
         <section className="mx-auto max-w-3xl text-center">
+          <p className="mb-3 font-mono text-[11px] uppercase tracking-wider text-[#5E6AD2]">
+            Brio Bug Reporter · Chrome Extension for GitHub Bug Reporting
+          </p>
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl lg:leading-[1.06]">
-            From bug spotted to bug understood.
+            Capture visual bugs to GitHub Issues in one click.
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">
-            Built for indie developers, small engineering teams, and student
-            builders who want fast GitHub-native bug reporting without heavy QA
-            suites.
+            Brio is a free visual bug reporter and Chrome extension for GitHub
+            bug reporting. Snip annotated screenshots, record tab video, and
+            attach console and network logs directly to GitHub Issues—built for
+            indie developers, small teams, and student builders.
           </p>
 
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-8 sm:flex-row">
@@ -218,7 +237,7 @@ export default function LandingPage() {
             <ExtensionDownloadModal className="w-full cursor-pointer transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/[0.06] hover:text-white active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto" />
           </div>
           <p className="mt-3 font-mono text-[11px] text-muted-foreground">
-            Chrome · Brave · Arc
+            Chrome · Brave · Arc · Edge
           </p>
         </section>
 
@@ -234,11 +253,11 @@ export default function LandingPage() {
               </div>
 
               <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums text-muted-foreground">
-                <span>brio.app</span>
+                <span>brio-flow.vercel.app</span>
                 <span className="text-white/20">/</span>
                 <span>reports</span>
                 <span className="text-white/20">/</span>
-                <span className="text-foreground">BS-104</span>
+                <span className="text-foreground">BR-104</span>
               </div>
 
               <div className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-400">

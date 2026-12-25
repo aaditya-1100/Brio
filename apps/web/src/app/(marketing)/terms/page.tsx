@@ -13,6 +13,28 @@ export const metadata: Metadata = {
     url: "/terms",
     siteName: "Brio",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: "Brio Terms of Service",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Terms of Service | Brio",
+    description: "Terms of Service governing your use of Brio.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Brio Terms of Service",
+      },
+    ],
   },
 };
 

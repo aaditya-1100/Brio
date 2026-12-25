@@ -1,129 +1,123 @@
-<!--
-Screenshot assets:
-  docs/assets/hero.webp          <- landing page.webp
-  docs/assets/github-issue.webp  <- screenshot-3-github.webp
-
-Keep the live URL below easy to replace when Brio moves to a custom domain.
--->
-
 <div align="center">
 
-# Brio
+# Brio — Visual Bug Reporter & 1-Click GitHub Issue Creator
 
-**Capture the bug. Keep the evidence. Ship the fix.**
+**Capture visual bugs to GitHub Issues in one click.**
 
-A free, GitHub-first bug reporter for indie developers and small teams.
+A free, open-source **Chrome extension for GitHub bug reporting** and web workspace for indie developers, small engineering teams, and student builders.
 
-[![Live App](https://img.shields.io/badge/Live_App-Open_Brio-111111?style=for-the-badge&logo=vercel&logoColor=white)](https://brio-flow.vercel.app)
-[![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](#install-the-extension)
-[![Stack](https://img.shields.io/badge/Stack-Next.js_%7C_React_%7C_FastAPI-111111?style=for-the-badge)](#tech-stack)
+[![Live App](https://img.shields.io/badge/Live_App-brio--flow.vercel.app-111111?style=for-the-badge&logo=vercel&logoColor=white)](https://brio-flow.vercel.app)
+[![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](#install-the-brio-chrome-extension)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Coming_Soon-5E6AD2?style=for-the-badge&logo=googlechrome&logoColor=white)](#install-the-brio-chrome-extension)
+[![Stack](https://img.shields.io/badge/Stack-Next.js_15_%7C_React_%7C_FastAPI-111111?style=for-the-badge)](#tech-stack)
 [![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE)
 
 <br />
 
-<img src="docs/assets/hero.webp" alt="Brio browser bug reporting product interface showing a captured issue and AI-structured report" width="900" />
+<img src="docs/assets/hero.webp" alt="Brio visual bug reporter showing an annotated capture and AI-structured GitHub Issue draft" width="900" />
 
-*From a browser capture to a bug report your team can act on.*
+*From a browser capture to a structured GitHub Issue your team can ship a fix for.*
 
-[Open Brio](https://brio-flow.vercel.app) · [Install the extension](#install-the-extension) · [Contribute](#contributing)
+[Open Brio](https://brio-flow.vercel.app) · [GitHub Bug Reporter Guide](https://brio-flow.vercel.app/github-bug-reporter) · [Tab Video Bug Recorder](https://brio-flow.vercel.app/free-chrome-bug-recorder) · [Brio vs Jam.dev](https://brio-flow.vercel.app/vs/jam) · [Latest Release](https://github.com/aaditya-1100/Brio/releases/latest)
 
 </div>
 
 ---
 
-## Bugs are easy to spot. Good bug reports are not.
+## Why Brio Bug Reporter?
 
-A screenshot rarely tells the whole story. Developers still need to ask for reproduction steps, browser details, console output, network activity, and a way to reproduce the problem.
+A plain screenshot rarely tells the whole story. Developers still end up asking for reproduction steps, console errors, network payloads, viewport dimensions, and browser versions.
 
-Brio collects that context in the browser and turns it into a structured report you can review, share, or send straight to GitHub Issues.
+**Brio bug reporter** captures that technical context automatically in Chrome and turns it into a clean, shareable report—or exports it straight to **GitHub Issues in one click**.
 
-- **Stop chasing reproduction steps.** Capture user actions, the page URL, viewport, and browser metadata with the report.
-- **Keep the evidence together.** Add annotated screenshots and browser-tab recordings alongside console and network activity.
-- **Skip the manual ticket writing.** Use AI-assisted drafting to turn captured context into a readable bug report.
-- **Stay in your existing workflow.** Export the report to GitHub Issues instead of moving your team into another heavyweight tracker.
+- **Capture visual bugs to GitHub Issues.** Snip annotated screenshots or record active-tab video and file the formatted issue without switching tabs.
+- **Keep sensitive data private.** Pixelate emails, tokens, and API keys locally in the browser canvas before anything is uploaded.
+- **Zero silent session replay.** Capture runs strictly on explicit user action via `activeTab` and `tabCapture` permissions.
+- **Skip manual ticket writing.** AI-assisted drafting turns your capture and telemetry into observed behavior, expected behavior, and reproducible steps.
+- **Free for developers & student teams.** No per-seat QA suite paywall.
 
-Built for indie developers, solo builders, and college or hackathon teams who work from GitHub Issues.
+## What's New
 
-## The workflow
+Recent updates across the web workspace, Chrome extension, and API:
 
-### 1. Capture what happened
+- **Tab video bug recording + synchronized telemetry inspector** with hardened WebM seeking and duration fallback.
+- **Project detail pages & linked workspace projects** for organizing captures by repository and feature area.
+- **Google OAuth sign-in** with cross-site token exchange and automated welcome emails via Brevo.
+- **Dedicated developer workflow pages** ([`/github-bug-reporter`](https://brio-flow.vercel.app/github-bug-reporter), [`/free-chrome-bug-recorder`](https://brio-flow.vercel.app/free-chrome-bug-recorder), [`/vs/jam`](https://brio-flow.vercel.app/vs/jam)) and complete technical SEO with static rendering, `SoftwareApplication` JSON-LD, dynamic `sitemap.xml`, and `robots.txt`.
+- **Full Brio rebrand** across the live web app (`https://brio-flow.vercel.app`), Manifest V3 extension, and FastAPI backend.
 
-Use the Chrome Manifest V3 side-panel extension to capture a screenshot, annotate the problem, or record the browser tab. Capture bugs in the page where they occur, including local development environments.
+## Capture Visual Bugs to GitHub Issues in 3 Steps
 
-### 2. Inspect the technical context
+### 1. Capture & redact in Chrome
 
-Brio collects the details that are easy to lose when a bug is reported second-hand:
+Use the **Brio Chrome MV3 side panel** to capture a region screenshot, annotate with Fabric.js drawing tools, pixelate PII locally, or record the active browser tab—including `localhost` development environments.
 
-- Console logs and JavaScript errors
-- Network requests
+### 2. Inspect automatic console & network telemetry
+
+Brio attaches the exact debugging context developers need:
+
+- Console logs and uncaught JavaScript errors
+- Network request metadata and failures
 - User click steps
-- Viewport dimensions
-- Page URL
-- Browser and environment metadata
-- Video playback context synchronized with captured telemetry
+- Viewport dimensions, page URL, and browser metadata
+- Video playback context synchronized with captured telemetry tabs
 
-This gives the person fixing the bug more than a screenshot and a vague description.
+### 3. Export a structured GitHub Issue in one click
 
-### 3. Create a GitHub Issue
+Review the AI-structured draft in the side panel, pick any public or private repository you connected via GitHub OAuth, and publish the formatted issue with attached evidence.
 
-Review the captured report, use AI assistance to draft its structure, and export it to GitHub Issues in one click. The report can include the description, observed and expected behavior, reproduction steps, technical context, and evidence.
+<img src="docs/assets/github-issue.webp" alt="Example GitHub Issue created by Brio visual bug reporter with reproduction steps, console errors, and visual evidence" width="900" />
 
-<img src="docs/assets/github-issue.webp" alt="Example GitHub issue created from a Brio bug report with structured description, reproduction steps, browser metadata and attached evidence" width="900" />
+*Example of a structured GitHub Issue generated directly from the Brio Chrome extension.*
 
-*An example of the structured issue format produced from a browser report.*
-
-## Feature set
+## Feature Set & Workflow Capabilities
 
 | Area | What Brio provides |
 |---|---|
-| Browser capture | Chrome MV3 side panel, screenshot capture, annotation, and browser-tab video recording |
-| Developer telemetry | Console logs and errors, network requests, click steps, viewport, URL, and browser metadata |
-| Report drafting | AI-assisted bug report drafting with captured context |
-| GitHub workflow | One-click GitHub Issue export with report context and evidence |
-| Web workspace | Shareable report links and workspace/project organization |
-| Authentication | Google OAuth sign-in |
+| **Browser capture** | Chrome MV3 side panel, full/region screenshots, Fabric.js annotations, local PII pixelation, and active-tab video recording |
+| **Developer telemetry** | Console logs & errors, network requests, click steps, viewport size, URL, and browser metadata |
+| **Video review editor** | Hardened WebM seeking, duration fallback, and synchronized telemetry inspector |
+| **AI report drafting** | Google Gemini-powered bug report drafts built from captured context |
+| **GitHub workflow** | 1-click GitHub Issue export for public and private repositories via GitHub OAuth |
+| **Web workspace** | Projects, report history, triage dashboard, and revocable public share links |
+| **Auth & onboarding** | Email/password + Google OAuth sign-in and automated Brevo welcome emails |
 
-## Brio vs. alternatives
+## Brio vs. Alternatives for GitHub Bug Reporting
 
-Brio is designed around a specific workflow: collect useful browser evidence and put it into GitHub Issues. Jam.dev and Loom solve adjacent problems, but have different product and pricing models.
-
-| | **Brio** | **Jam.dev** | **Loom + screenshots** |
+| Capability | **Brio Bug Reporter** | **Jam.dev** | **Loom + Screenshots** |
 |---|---|---|---|
-| Primary focus | Browser bug reports for GitHub workflows | Bug reporting and team QA | Async video communication |
-| Screenshot capture | Built in | Built in | Usually separate/manual |
-| Browser-tab recording | Built in | Built in | Built in |
-| Console and network context | Automatically captured | Available through Jam's bug-reporting workflow | Not automatically collected as structured telemetry |
-| User action context | Captured steps | Bug-report context | Explained verbally or manually |
-| GitHub workflow | One-click issue export | GitHub integration | Manual issue creation |
-| Product model | Free, GitHub-first tool | Free and paid plans | Free and paid plans |
+| Primary focus | Free GitHub-first visual bug reporting | Multi-tracker QA suite | Async video messaging |
+| Screenshot & PII redaction | Built-in + local canvas pixelation | Built-in screenshots & annotations | Separate OS screenshot tool |
+| Browser-tab video recording | Built-in (`activeTab` / `tabCapture`) | Built-in + instant replay | Built-in (free tier capped) |
+| Console & network logs | Automatically captured | Automatically captured | Not collected |
+| GitHub Issues export | 1-click native in Chrome side panel | Workspace integration | Manual copy-paste |
+| Pricing model | Free (`$0`, no per-seat paywall) | Free tier + paid per-seat plans | Free tier + paid plans |
 
-This is a workflow comparison, not a claim that the products have identical feature sets or limits. Check each product's current plan details before choosing.
+Compare in detail on the live site: [Brio vs Jam.dev →](https://brio-flow.vercel.app/vs/jam)
 
-- [Jam.dev](https://jam.dev/)
-- [Jam.dev pricing](https://jam.dev/pricing)
-- [Loom](https://www.loom.com/)
+## Install the Brio Chrome Extension
 
-## Install the extension
+Brio works on Chromium-based browsers including **Google Chrome, Brave, Arc, and Microsoft Edge**.
 
-Brio's extension works with Chromium-based browsers including **Chrome, Brave, Arc, and Edge**.
+- **Chrome Web Store:** *Listing pending review — this section will link directly to the Chrome Web Store once approved.*
+- **Manual install (latest GitHub Release):**
+  1. Sign in at [brio-flow.vercel.app](https://brio-flow.vercel.app).
+  2. Download the latest extension zip from [GitHub Releases](https://github.com/aaditya-1100/Brio/releases/latest).
+  3. Unzip the archive, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
 
-1. Open the [Brio web app](https://brio-flow.vercel.app) and sign in.
-2. Download the latest extension package from the [GitHub Releases page](https://github.com/aaditya-1100/Brio/releases/latest).
-3. Unzip the package, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted extension folder.
-
-## Run Brio locally
+## Run Brio Locally (Self-Hosting & Development)
 
 ### Prerequisites
 
-- Node.js 18 or later
-- pnpm 9 or later
-- Python 3.11 or later
-- A Supabase project for PostgreSQL and Storage
-- A Google Gemini API key for AI report generation
+- Node.js 18+
+- pnpm 9+
+- Python 3.11+
+- Supabase project (PostgreSQL + Storage)
+- Google Gemini API key (AI drafting)
 - Google OAuth credentials
-- A GitHub OAuth app if you want to test GitHub export
+- GitHub OAuth app (for 1-click GitHub Issue export)
 
-### 1. Clone the repository
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/aaditya-1100/Brio.git
@@ -133,65 +127,36 @@ pnpm install
 
 ### 2. Configure environment variables
 
-Copy the relevant `.env.example` file(s) and configure the values for your local setup. The application uses configuration for:
+Copy `.env.example` (and `packages/api/.env.example`) and configure:
 
 | Area | Variables |
 |---|---|
-| Database and storage | `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| Database & storage | `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
 | API security | `SECRET_KEY`, `ENCRYPTION_KEY`, `CORS_ORIGINS`, `ALLOWED_EXTENSION_IDS` |
 | AI | `GEMINI_API_KEY` |
 | GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
-| Web app | `NEXT_PUBLIC_API_URL` and the public Supabase URL/key variables |
+| Web app | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, public Supabase vars |
 
-Keep service-role keys, OAuth secrets, encryption keys, and database credentials on the server. Never commit real credentials.
+Never commit real credentials or service-role keys.
 
-### 3. Start the web app
-
-From the repository root:
+### 3. Run the web app, API, and extension
 
 ```bash
+# Terminal 1 — Next.js web workspace (http://localhost:3000)
 pnpm dev:web
-```
 
-The Next.js app runs at [http://localhost:3000](http://localhost:3000) by default.
-
-### 4. Start the API
-
-In a separate terminal:
-
-```bash
+# Terminal 2 — FastAPI backend (http://localhost:8000/docs)
 cd packages/api
 python -m venv .venv
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-
-# macOS / Linux
-source .venv/bin/activate
-
+source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-```
 
-The API runs at [http://localhost:8000](http://localhost:8000). FastAPI's interactive documentation is at [http://localhost:8000/docs](http://localhost:8000/docs).
-
-### 5. Build and load the extension
-
-From the repository root:
-
-```bash
+# Terminal 3 — Build Chrome MV3 extension (apps/extension/dist)
 pnpm build:ext
 ```
 
-Then open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `apps/extension/dist`.
-
-For extension watch builds during development:
-
-```bash
-pnpm dev:ext
-```
-
-To build the web app:
+To verify the production web build:
 
 ```bash
 pnpm build:web
@@ -199,122 +164,84 @@ pnpm build:web
 
 ## Architecture
 
-The browser extension captures the report and its supporting context. The API handles application operations, Supabase stores report data and files, the web app provides the workspace, and GitHub receives the issue when the user exports it.
-
 ```text
 ┌──────────────────────────┐
-│    Chrome Extension      │
-│                          │
-│ Screenshot + Annotation  │
-│ Tab Video Recording      │
-│ Console / Network Data   │
-│ User Steps + Metadata    │
+│  Brio Chrome Extension   │  Screenshot + PII Redaction + Tab Video + Telemetry
 └────────────┬─────────────┘
-             │
              ▼
 ┌──────────────────────────┐
-│       FastAPI API        │
-│                          │
-│ Reports + Auth           │
-│ Telemetry + Integrations │
-│ AI-assisted Drafting     │
+│       FastAPI API        │  Reports, Auth, Telemetry, GitHub OAuth, Gemini AI
 └────────────┬─────────────┘
-             │
              ▼
 ┌──────────────────────────┐
-│   Supabase Platform      │
-│                          │
-│ PostgreSQL Database      │
-│ Supabase Storage         │
+│    Supabase Platform     │  PostgreSQL Database + Private Object Storage
 └────────────┬─────────────┘
-             │
              ▼
 ┌──────────────────────────┐
-│   Next.js Web Dashboard  │
-│                          │
-│ Reports + History        │
-│ Workspaces + Projects    │
-│ Shareable Report Links   │
+│  Next.js 15 Web App      │  Workspaces, Projects, Video Inspector, Share Links
 └────────────┬─────────────┘
-             │ User exports report
-             ▼
+             ▼  1-click export
 ┌──────────────────────────┐
-│       GitHub Issues      │
-│                          │
-│ Structured Issue +       │
-│ Captured Report Context  │
+│      GitHub Issues       │  Structured issue with media, steps & debug logs
 └──────────────────────────┘
 ```
 
-## Tech stack
+## Tech Stack
 
 | Component | Technology |
 |---|---|
-| Web application | Next.js 15, React, TypeScript, Tailwind CSS |
+| Web application | Next.js 15 (App Router, SSG marketing pages), React, TypeScript, Tailwind CSS |
 | Chrome extension | React, TypeScript, Vite, Chrome Manifest V3, Fabric.js |
-| API | FastAPI, Python, SQLAlchemy, Alembic |
-| Database | PostgreSQL, hosted with Supabase |
-| File storage | Supabase Storage |
-| AI assistance | Google Gemini |
-| Authentication | Google OAuth |
-| Issue tracking | GitHub OAuth and GitHub Issues |
+| API backend | FastAPI, Python, SQLAlchemy, Alembic |
+| Database & storage | PostgreSQL + Supabase Storage |
+| AI drafting | Google Gemini |
+| Auth & email | Google OAuth + Brevo welcome emails |
+| Issue export | GitHub OAuth & GitHub Issues API |
 | Deployment | Vercel |
 
-## Repository structure
+## Repository Structure
 
 ```text
 Brio/
 ├── apps/
-│   ├── web/                 # Next.js web dashboard
+│   ├── web/                 # Next.js 15 web workspace & SEO marketing pages
 │   └── extension/           # Chrome Manifest V3 extension
 ├── packages/
-│   └── api/                 # FastAPI backend
-│       ├── app/
-│       ├── alembic/         # Database migrations
-│       └── tests/
-├── docs/                    # Product and engineering documentation
-│   └── assets/              # README screenshots
+│   └── api/                 # FastAPI backend, Alembic migrations & pytest suite
+├── docs/
+│   ├── assets/              # README & store screenshot assets
+│   └── guides/              # Architecture, API, DB & product specs
 ├── package.json
 └── pnpm-workspace.yaml
 ```
 
-## Permissions transparency
+## Chrome Extension Permissions
 
-The Chrome extension requests browser permissions to perform capture and reporting actions.
-
-| Permission | Why it is needed |
+| Permission | Purpose |
 |---|---|
-| `activeTab` | Captures the current tab when you trigger a capture. |
-| `sidePanel` | Opens the reporting workflow alongside the page being tested. |
-| `storage` | Stores the local extension session and preferences. |
-| `scripting` | Runs on-demand capture overlays and console-reading functionality. |
-| `<all_urls>` | Supports reporting bugs on websites and local development URLs you choose to test. |
+| `activeTab` | Captures only the current tab when you initiate a capture. |
+| `sidePanel` | Opens the Brio reporting workflow alongside the page you are testing. |
+| `storage` | Saves local extension session and preferences. |
+| `scripting` | Injects on-demand capture overlays and console listeners. |
+| `tabCapture` / `offscreen` | Powers user-initiated active-tab video recording. |
+| `tabs` | Reads active tab metadata (URL/title) for bug reports. |
+| `<all_urls>` | Enables reporting on websites and `localhost` dev servers you choose. |
 
-Brio's capture workflow is user-initiated. Review the extension's permission prompts and the project's privacy documentation before installing it.
+## Privacy & Security
 
-## Privacy and security
+- Client-side pixelation/redaction runs locally before upload.
+- Images are re-encoded server-side to strip EXIF metadata.
+- Report attachments are served through short-lived signed URLs from private storage.
+- Never capture passwords, API keys, or private tokens; report security issues privately.
 
-Bug reports can contain page content, screenshots, logs, and other information from the site being tested.
-
-- Review captures before sharing them.
-- Avoid capturing passwords, access tokens, or other secrets.
-- Share report links only with the people who need access.
-- Keep server credentials and OAuth secrets out of the extension and web client.
-- Use the product's Privacy Policy and Terms of Service for details about data handling.
-
-For a security-sensitive report, contact the maintainer privately rather than publishing exploit details or credentials in a public issue.
+See the live [Privacy Policy](https://brio-flow.vercel.app/privacy) and [Terms of Service](https://brio-flow.vercel.app/terms).
 
 ## Contributing
 
-Contributions from developers are welcome.
-
-1. Fork the repository.
+1. Fork [aaditya-1100/Brio](https://github.com/aaditya-1100/Brio).
 2. Create a focused feature branch.
-3. Make your change and add or update tests where appropriate.
-4. Run the relevant checks.
-5. Open a pull request describing the change and how you verified it.
-
-For bug reports, include clear reproduction steps and remove secrets or private user data from any attached evidence.
+3. Make your changes and run relevant tests/builds.
+4. Open a pull request describing your change and verification.
 
 ## License
 
@@ -326,8 +253,8 @@ Brio is released under the [MIT License](LICENSE).
 
 **Built for developers who ship.**
 
-If Brio is useful to your workflow, consider giving the project a star.
+If Brio helps your team debug faster, give the repository a star and share it with fellow builders.
 
-[Star Brio on GitHub](https://github.com/aaditya-1100/Brio) · [Open the live app](https://brio-flow.vercel.app)
+[Star Brio on GitHub](https://github.com/aaditya-1100/Brio) · [Open Brio Live App](https://brio-flow.vercel.app)
 
 </div>

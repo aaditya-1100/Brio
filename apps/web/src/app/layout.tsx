@@ -14,12 +14,14 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://brio-flow.vercel.app";
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://brio-flow.vercel.app"
+).replace(/\/$/, "");
 
-const DEFAULT_TITLE = "Brio — Free Chrome Bug Reporter for GitHub Issues";
+const DEFAULT_TITLE =
+  "Brio — Visual Bug Reporter & 1-Click GitHub Issue Creator";
 const DEFAULT_DESCRIPTION =
-  "Brio is a free Chrome extension and web dashboard for developers and student teams to capture annotated screenshots, browser tab video, console logs, and network requests into 1-click GitHub Issues.";
+  "Brio bug reporter is a free Chrome extension for GitHub bug reporting. Capture visual bugs to GitHub Issues with annotated screenshots, tab video, console logs, and network telemetry.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -29,6 +31,19 @@ export const metadata: Metadata = {
   },
   applicationName: "Brio",
   description: DEFAULT_DESCRIPTION,
+  keywords: [
+    "Brio bug reporter",
+    "visual bug reporter",
+    "capture visual bugs to GitHub Issues",
+    "Chrome extension for GitHub bug reporting",
+    "1-click GitHub Issue creator",
+    "Chrome bug recorder",
+    "developer bug reporting tool",
+    "free Jam.dev alternative",
+  ],
+  authors: [{ name: "Brio" }],
+  creator: "Brio",
+  publisher: "Brio",
   alternates: {
     canonical: "/",
   },
@@ -37,12 +52,14 @@ export const metadata: Metadata = {
     description: DEFAULT_DESCRIPTION,
     url: SITE_URL,
     siteName: "Brio",
+    locale: "en_US",
     type: "website",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
+        type: "image/png",
         alt: DEFAULT_TITLE,
       },
     ],
@@ -51,7 +68,14 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
-    images: ["/og-image.png"],
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: DEFAULT_TITLE,
+      },
+    ],
   },
   icons: {
     icon: [
