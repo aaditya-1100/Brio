@@ -17,7 +17,9 @@ export function Logo({
     <span className={cn("inline-flex items-center gap-2", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/logo-icon.png"
+        src="/logo-icon-48.webp"
+        srcSet="/logo-icon-48.webp 48w, /logo-icon-96.webp 96w"
+        sizes={`${size}px`}
         alt="Brio Visual Bug Reporter logo"
         width={size}
         height={size}

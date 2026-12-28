@@ -199,21 +199,16 @@ export default function LandingPage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5E6AD2]/40 to-transparent"
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-20 lg:px-8">
+      <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-24 lg:px-8">
         {/* Hero */}
         <section className="mx-auto max-w-3xl text-center">
-          <p className="mb-3 font-mono text-[11px] uppercase tracking-wider text-[#5E6AD2]">
-            Brio Bug Reporter · Chrome Extension for GitHub Bug Reporting
-          </p>
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-6xl lg:leading-[1.06]">
             Capture visual bugs to GitHub Issues in one click.
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">
-            Brio is a free visual bug reporter and Chrome extension for GitHub
-            bug reporting. Snip annotated screenshots, record tab video, and
-            attach console and network logs directly to GitHub Issues—built for
-            indie developers, small teams, and student builders.
+          <p className="mx-auto mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-muted-foreground sm:mt-6 sm:text-[17px]">
+            Annotated screenshots, tab video, and console logs—sent straight
+            from Chrome to GitHub.
           </p>
 
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-8 sm:flex-row">
